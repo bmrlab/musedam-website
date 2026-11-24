@@ -499,5 +499,20 @@
   "expansion.baiduDrive": "Baidu Netdisk Import Traffic",
   "expansion.baiduDrive.desc": "Baidu Netdisk import traffic pack 1TB each (top up anytime during the term; valid until used up)",
   "custom.service.section.pro": "Professional / Custom Services",
-  "discount.column": "Discount"
+  "discount.column": "Discount",
+  "module.marketing": "3K Marketing Plan",
+  "module.marketingStandard": "3K Marketing Plan — Standard",
+  "module.marketingAdvanced": "3K Marketing Plan — Advanced",
+  "launch.roadmap": "On the roadmap",
+  "museAI.includedPoints": "Includes {{points}}0,000 AI credits",
+  "marketing.includedPoints": "Standard: 500,000 credits and 1 platform; Advanced: 900,000 credits and 4 platforms. Includes one WeCom integration.",
+  "storeInspection.requires": "Requires Custom Metadata Fields and File Collection; purchase AI credits as needed.",
+  "social.kuaishou": "Kuaishou",
+  "dam.customPrice": "Annual DAM price (RMB 50,000–200,000)",
+  "aiPoints.custom": "Custom AI credits per pack",
+  "aiPoints.separatePools": "MuseDAM and GEA credits are separate. GEA credits cannot be discounted or gifted. MuseDAM credits have a 20% discount limit.",
+  "private.ops.museSla": "MuseSLA standard (free)",
+  "private.ops.customSla": "Custom SLA (15% of SaaS fees excluding credits)",
+  "moduleDesc.clipoRemixBee": "Includes 125,000 AI credits and 1TB storage",
+  "moduleDesc.clipoRemixPanda": "Includes 700,000 AI credits and 5TB storage"
 }

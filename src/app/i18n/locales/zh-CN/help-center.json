@@ -33,7 +33,7 @@
     "searchResults": {
         "noResults": {
             "title": "未找到相关结果",
-            "description": "没有找到与 \"{query}\" 相关的文章",
+            "description": "没有找到与 \"{{query}}\" 相关的文章",
             "suggestions": "建议：",
             "suggestionsList": [
                 "检查拼写是否正确",
@@ -43,14 +43,14 @@
         },
         "header": {
             "title": "搜索结果",
-            "keyword": "关键词: \"{query}\"",
-            "foundCount": "找到 {count} 篇文章"
+            "keyword": "关键词: \"{{query}}\"",
+            "foundCount": "找到 {{count}} 篇文章"
         },
         "pagination": {
-            "showing": "显示前 {showing} 个结果，共 {total} 个结果",
+            "showing": "显示前 {{showing}} 个结果，共 {{total}} 个结果",
             "tip": "使用更具体的关键词可以获得更精确的搜索结果"
         },
-        "lastUpdated": "最后更新: {date}"
+        "lastUpdated": "最后更新: {{date}}"
     },
     "common": {
         "loading": "加载中...",

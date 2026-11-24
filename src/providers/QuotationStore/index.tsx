@@ -218,8 +218,8 @@ const initialPrivateConfig: IPrivateConfig = {
   iterationFrequency: 1,
   implementationEnabled: true,
   cloudProvider: 'aliyun',
-  // 私有化默认勾选 50 万点
-  aiPointsEnabled: true,
+  // 点数在 SaaS 区统一配置；以下字段兼容历史私有化报价
+  aiPointsEnabled: false,
   aiPointsOption: PRIVATE_DEFAULT_AI_POINTS,
   aiPointsQty: 1,
 }

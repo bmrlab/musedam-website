@@ -33,7 +33,7 @@
     "searchResults": {
         "noResults": {
             "title": "No results found",
-            "description": "No articles found related to \"{query}\"",
+            "description": "No articles found related to \"{{query}}\"",
             "suggestions": "Suggestions:",
             "suggestionsList": [
                 "Check if the spelling is correct",
@@ -43,14 +43,14 @@
         },
         "header": {
             "title": "Search Results",
-            "keyword": "Keyword: \"{query}\"",
-            "foundCount": "Found {count} articles"
+            "keyword": "Keyword: \"{{query}}\"",
+            "foundCount": "Found {{count}} articles"
         },
         "pagination": {
-            "showing": "Showing first {showing} results out of {total} total results",
+            "showing": "Showing first {{showing}} results out of {{total}} total results",
             "tip": "Using more specific keywords can provide more accurate search results"
         },
-        "lastUpdated": "Last updated: {date}"
+        "lastUpdated": "Last updated: {{date}}"
     },
     "common": {
         "loading": "Loading...",

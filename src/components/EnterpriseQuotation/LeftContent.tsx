@@ -126,7 +126,7 @@ const NumControl = ({ value, step, max, min, onChange, disabled }: NumControlPro
           if (raw === '') return
           const next = Number(raw)
           if (Number.isNaN(next)) return
-          onChange(next < 0 ? 0 : next)
+          onChange(Math.min(max ?? Infinity, Math.max(min ?? 0, next)))
         }}
         onBlur={() => {
           if (disabled) return
@@ -206,7 +206,18 @@ const BillingToggle: FC<{
   onChange: (mode: BillingMode) => void
   discountValue?: number
   onDiscountChange?: (val: number | undefined) => void
-}> = ({ value, onChange, discountValue, onDiscountChange }) => {
+  allowGift?: boolean
+  locked?: boolean
+  minDiscount?: number
+}> = ({
+  value,
+  onChange,
+  discountValue,
+  onDiscountChange,
+  allowGift = true,
+  locked = false,
+  minDiscount = 1,
+}) => {
   const { t } = useTranslation('quotation')
   const items: BillingMode[] = ['paid', 'discount', 'gift']
   const [discountInput, setDiscountInput] = useState(
@@ -224,9 +235,10 @@ const BillingToggle: FC<{
           <button
             key={mode}
             type="button"
+            disabled={(locked && mode !== 'paid') || (mode === 'gift' && !allowGift)}
             onClick={() => onChange(mode)}
             className={cn(
-              'flex h-[18px] w-9 items-center justify-center rounded text-white transition-colors',
+              'flex h-[18px] w-9 items-center justify-center rounded text-white transition-colors disabled:cursor-not-allowed disabled:opacity-30',
               value === mode ? 'bg-[#444444]' : 'bg-transparent hover:bg-white/10',
             )}
           >
@@ -234,11 +246,11 @@ const BillingToggle: FC<{
           </button>
         ))}
       </div>
-      {value === 'discount' && onDiscountChange && (
+      {!locked && value === 'discount' && onDiscountChange && (
         <div className="flex w-[118px] items-center gap-1.5">
           <Input
             type="number"
-            min={1}
+            min={minDiscount}
             max={10}
             step={0.1}
             value={discountInput}
@@ -251,7 +263,7 @@ const BillingToggle: FC<{
               }
               const parsed = Number(raw)
               if (Number.isNaN(parsed)) return
-              onDiscountChange(parsed)
+              onDiscountChange(Math.max(minDiscount, parsed))
             }}
             onBlur={() => {
               if (discountInput === '') {
@@ -265,7 +277,7 @@ const BillingToggle: FC<{
                 setDiscountInput('')
                 return
               }
-              const next = clampModuleDiscount(parsed)
+              const next = Math.max(minDiscount, clampModuleDiscount(parsed))
               onDiscountChange(next)
               setDiscountInput(String(next))
             }}
@@ -403,6 +415,7 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
     basicCostPerYear,
     extensionCostPerYear,
     saasPaidTotalPerYear,
+    effectiveBillingModes,
     saasLicenseBasePerYear,
   } = useQuoteDetailData()
 
@@ -504,7 +517,7 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
   const showDamExtensions = advancedConfig.geaDam
   const showGeaExtensions =
     advancedConfig.geaContext && moduleGroups.some((g) => g.baseProduct === 'gea')
-  const aiPointsPackMode = (moduleBillingModes[EGeaBaseModules.AI_POINTS_PACK] ??
+  const aiPointsPackMode = (effectiveBillingModes[EGeaBaseModules.AI_POINTS_PACK] ??
     'paid') as BillingMode
   /** AI 点数包固定 5 万点，规格选择在「AI 点数订阅」行 */
   const aiPointsSelected = AI_GIFT_POINTS
@@ -796,18 +809,11 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
   )
 
   const privateBasicMaintenanceFee = useMemo(() => {
-    const base =
-      privateConfig.licenseEnabled && privateConfig.licenseType !== 'perpetual'
-        ? privateLicenseFee
-        : saasLicenseBasePerYear
-    return calcPrivateBasicMaintenance(base, pricing.private.basicMaintenanceRate)
-  }, [
-    privateConfig.licenseEnabled,
-    privateConfig.licenseType,
-    privateLicenseFee,
-    saasLicenseBasePerYear,
-    pricing.private.basicMaintenanceRate,
-  ])
+    return calcPrivateBasicMaintenance(
+      saasLicenseBasePerYear,
+      privateConfig.maintenanceStandard === 'custom' ? 0.15 : 0,
+    )
+  }, [saasLicenseBasePerYear, privateConfig.maintenanceStandard])
 
   /** 基础配置项的「合并到主报价」按钮；无主报价行（DAM / GEA 均未选）时不展示 */
   const renderBasicMergeIcon = (mergeKey: string) => {
@@ -845,17 +851,10 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
     else setNoBuyModuleKeys(undefined)
   }
 
-  /** 私有化开启时 SaaS 侧的付费点数项禁用（赠送不受限，仍可勾选） */
-  const saasAiPointsLocked = privateConfig.enabled && aiPointsPackMode !== 'gift'
-
-  // 私有化部署的 AI 点数包独立配置，开启后 SaaS 侧的付费点数项置 0（UI 同时禁用）
+  // 私有化不计存储费；点数沿用 SaaS 配置，避免重复购买。
   useEffect(() => {
     if (!privateConfig.enabled) return
     const patch: Partial<typeof advancedConfig> = {}
-    if (aiPointsPackMode !== 'gift' && advancedConfig.geaAiPointsPack > 0) {
-      patch.geaAiPointsPack = 0
-    }
-    if ((advancedConfig.aiPoints ?? 0) > 0) patch.aiPoints = 0
     // 私有化不含存储空间
     if (advancedConfig.storageSpace > 0) patch.storageSpace = 0
     if (advancedConfig.enableColdHotStorage) patch.enableColdHotStorage = false
@@ -936,9 +935,12 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
   /** 私有化 API 点数：规格 × 份数 × 单价（点数包按 1 万点/份计价） */
   const privateAiPoints = privateConfig.aiPointsOption ?? PRIVATE_DEFAULT_AI_POINTS
   const privateAiPointsQty = privateConfig.aiPointsQty ?? 1
-  const privateAiPointsFee = privateConfig.aiPointsEnabled
-    ? (privateAiPoints / AI_POINTS_PER_PACK) * pricing.advanced.geaAiPackPrice * privateAiPointsQty
-    : 0
+  const privateAiPointsFee =
+    privateConfig.aiPointsEnabled && !advancedConfig.geaAiPointsPack && !advancedConfig.aiPoints
+      ? (privateAiPoints / AI_POINTS_PER_PACK) *
+        pricing.advanced.geaAiPackPrice *
+        privateAiPointsQty
+      : 0
 
   /** 永久买断为一次性；其余授权方式按年 */
   const privateLicenseIsOneTime = privateConfig.licenseType === 'perpetual'
@@ -1074,10 +1076,7 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
   }, [noTaxTotalNum, discountTotalNum, language])
 
   /** SaaS 折后年总价：仅作赠送门槛判断，不在 UI 展示 */
-  const saasDiscountedTotalPerYear = useMemo(
-    () => saasPaidTotalPerYear * ((discount ?? 10) / 10),
-    [saasPaidTotalPerYear, discount],
-  )
+  const saasDiscountedTotalPerYear = useMemo(() => saasPaidTotalPerYear, [saasPaidTotalPerYear])
 
   /**
    * 该模块当前对 SaaS 折后年价的贡献；判断赠送门槛时需要先扣掉自身价格
@@ -1085,9 +1084,12 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
    */
   const ownDiscountedContribution = useCallback(
     (key: EAdvancedModules | EGeaBaseModules, listPrice: number) => {
-      const mode = (moduleBillingModes[key] ?? 'paid') as BillingMode
+      const mode = (effectiveBillingModes[key] ?? 'paid') as BillingMode
       if (mode === 'gift') return 0
-      const raw = advancedModules[key as EAdvancedModules]
+      const raw =
+        key === EGeaBaseModules.AI_POINTS_PACK
+          ? advancedConfig.geaAiPointsPack
+          : advancedModules[key as EAdvancedModules]
       const qty = typeof raw === 'number' ? raw : raw ? 1 : 0
       if (qty <= 0) return 0
       const rate = advancedModulePriceOverrides[key]
@@ -1095,9 +1097,16 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
         mode === 'discount' && typeof rate === 'number'
           ? listPrice * (clampModuleDiscount(rate) / 10)
           : listPrice
-      return unit * qty * ((discount ?? 10) / 10)
+      return unit * qty * (rowDiscounts[key] ?? (discount ?? 10) / 10)
     },
-    [moduleBillingModes, advancedModules, advancedModulePriceOverrides, discount],
+    [
+      effectiveBillingModes,
+      advancedModules,
+      advancedConfig.geaAiPointsPack,
+      advancedModulePriceOverrides,
+      discount,
+      rowDiscounts,
+    ],
   )
 
   const isGiftAllowed = (
@@ -1113,42 +1122,20 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
     return saasDiscountedTotalPerYear - own >= threshold
   }
 
-  // 门槛不满足时，隐藏切换控件并回退为付费，避免残留折扣/赠送价
+  // Keep saved selections in sync with the same rules used by share/export.
   useEffect(() => {
-    const resetIfNeeded = (
-      key: EAdvancedModules | EGeaBaseModules,
-      threshold?: number,
-      listPrice?: number,
-    ) => {
-      if (!threshold) return
-      const own = typeof listPrice === 'number' ? ownDiscountedContribution(key, listPrice) : 0
-      if (saasDiscountedTotalPerYear - own >= threshold) return
-      const mode = moduleBillingModes[key]
-      if (mode && mode !== 'paid') setModuleBillingMode(key, 'paid')
-    }
+    Object.entries(effectiveBillingModes).forEach(([key, mode]) => {
+      if (mode && mode !== moduleBillingModes[key as EGeaBaseModules]) {
+        setModuleBillingMode(key as EGeaBaseModules, mode)
+      }
+    })
+  }, [effectiveBillingModes, moduleBillingModes, setModuleBillingMode])
 
-    resetIfNeeded(
-      EGeaBaseModules.AI_POINTS_PACK,
-      aiPointsGiftThreshold,
-      pricing.advanced.geaAiPackPrice,
-    )
-
-    const walk = (modules: IModules[]) => {
-      modules.forEach((m) => {
-        if (m.giftEligible) resetIfNeeded(m.key, m.giftThreshold, m.price)
-        if (m.subModules?.length) walk(m.subModules)
-      })
+  useEffect(() => {
+    if (advancedConfig.geaContext && aiPointsPackMode !== 'paid') {
+      setModuleBillingMode(EGeaBaseModules.AI_POINTS_PACK, 'paid')
     }
-    moduleGroups.forEach((g) => walk(g.modules))
-  }, [
-    saasDiscountedTotalPerYear,
-    moduleBillingModes,
-    moduleGroups,
-    setModuleBillingMode,
-    ownDiscountedContribution,
-    pricing.advanced.geaAiPackPrice,
-    aiPointsGiftThreshold,
-  ])
+  }, [advancedConfig.geaContext, aiPointsPackMode, setModuleBillingMode])
 
   /** 扁平化后的模块配置，便于按 key 查找依赖的父模块 */
   const moduleByKey = useMemo(() => {
@@ -1245,7 +1232,7 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
       multiCols,
       indent,
     } = module
-    const mode = (moduleBillingModes[key] ?? 'paid') as BillingMode
+    const mode = (effectiveBillingModes[key] ?? 'paid') as BillingMode
     const price = displayPrice(key, module.price)
     const giftOk = isGiftAllowed(giftThreshold, key, module.price)
     const parentOk = !requires || isModuleSelected(requires)
@@ -1383,8 +1370,9 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
           </div>
 
           <div className="flex flex-col items-end gap-2">
-            {giftEligible && giftOk && (
+            {!module.noPrice && (!module.noCheckBox || !!module.multiOptions?.length) && (
               <BillingToggle
+                allowGift={!giftEligible || giftOk}
                 value={mode}
                 onChange={(next) => {
                   setModuleBillingMode(key, next)
@@ -1403,6 +1391,15 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
                 onChange={(val) => handleModuleChange(key, val)}
                 disabled={!parentOk || (!advancedModules[key] && min !== 0)}
                 min={min}
+                step={
+                  [
+                    EAdvancedModules.CDN_TRAFFIC,
+                    EAdvancedModules.CDN_GLOBAL,
+                    EAdvancedModules.GA,
+                  ].includes(key)
+                    ? 0.1
+                    : 1
+                }
               />
             )}
           </div>
@@ -1696,6 +1693,29 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
                         {prefix} {formatWithToLocaleString(pricing.advanced.damPrice)}
                         {t('per.year')}
                       </DesParagraph>
+                      {!isGlobal && businessRole === 'muse' && (
+                        <Input
+                          type="number"
+                          min={50000}
+                          max={200000}
+                          step={1000}
+                          aria-label={t('dam.customPrice')}
+                          value={advancedConfig.damPrice ?? pricing.advanced.damPrice}
+                          onChange={(e) =>
+                            setAdvancedConfig({
+                              ...advancedConfig,
+                              damPrice: Number(e.target.value),
+                            })
+                          }
+                          onBlur={(e) =>
+                            setAdvancedConfig({
+                              ...advancedConfig,
+                              damPrice: Math.min(200000, Math.max(50000, Number(e.target.value))),
+                            })
+                          }
+                          className="h-9 w-40 rounded-md border border-white/20 bg-transparent px-3 text-white"
+                        />
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1723,22 +1743,9 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
                   </div>
                 </div>
 
-                <div
-                  className={cn(
-                    'flex items-start justify-between gap-3',
-                    // 私有化部署的 AI 点数包独立配置，此处仅保留赠送
-                    saasAiPointsLocked && 'opacity-50',
-                  )}
-                >
-                  <div
-                    className={cn(
-                      'flex items-start space-x-2',
-                      saasAiPointsLocked && 'cursor-not-allowed',
-                    )}
-                    title={saasAiPointsLocked ? t('aiPoints.privateHint') : undefined}
-                  >
+                <div className={cn('flex items-start justify-between gap-3')}>
+                  <div className={cn('flex items-start space-x-2')}>
                     <Checkbox
-                      disabled={saasAiPointsLocked}
                       checked={advancedConfig.geaAiPointsPack > 0}
                       onCheckedChange={(checked) =>
                         setAdvancedConfig({
@@ -1763,10 +1770,9 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
                           EGeaBaseModules.AI_POINTS_PACK,
                           pricing.advanced.geaAiPackPrice,
                         ) && <OrangeBadge text={t('badge.optionalGift')} />}
-                        {advancedConfig.geaAiPointsPack > 0 &&
-                          renderBasicMergeIcon(EGeaBaseModules.AI_POINTS_PACK)}
                       </Label>
                       <HintParagraph>{t('gea.aiPointsPack.cycleHint')}</HintParagraph>
+                      <HintParagraph>{t('aiPoints.separatePools')}</HintParagraph>
                       <DesParagraph>
                         {t('gea.aiPointsPack.valueHint', {
                           points: String(aiPointsSelected / 10000),
@@ -1775,12 +1781,18 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
                       </DesParagraph>
                     </div>
                   </div>
-                  {isGiftAllowed(
-                    aiPointsGiftThreshold,
-                    EGeaBaseModules.AI_POINTS_PACK,
-                    pricing.advanced.geaAiPackPrice,
-                  ) && (
+                  {
                     <BillingToggle
+                      locked={advancedConfig.geaContext}
+                      minDiscount={8}
+                      allowGift={
+                        !advancedConfig.geaContext &&
+                        isGiftAllowed(
+                          aiPointsGiftThreshold,
+                          EGeaBaseModules.AI_POINTS_PACK,
+                          pricing.advanced.geaAiPackPrice,
+                        )
+                      }
                       value={aiPointsPackMode}
                       onChange={(mode) => {
                         handleAiPointsPackBillingChange(mode)
@@ -1793,7 +1805,7 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
                         setAdvancedModulePriceOverride(EGeaBaseModules.AI_POINTS_PACK, val)
                       }
                     />
-                  )}
+                  }
                 </div>
 
                 {basicConfigs.map(({ title, hint, des, key, min, tag }) => {
@@ -2187,17 +2199,14 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
                       <div
                         className={cn(
                           'flex w-full items-center justify-between space-x-2 border-t border-[rgba(255,255,255,0.1)] pt-4',
-                          // 私有化部署单独配置 AI 点数包，此处置 0 且不可编辑
-                          privateConfig.enabled && 'cursor-not-allowed opacity-50',
                         )}
                         key={key}
-                        title={privateConfig.enabled ? t('aiPoints.privateHint') : undefined}
+                        title={t('aiPoints.separatePools')}
                       >
                         <div className="space-y-[6px]">
                           <Label className="flex min-h-[22px] flex-wrap items-center gap-3 text-[16px] text-white">
                             {title}
                             <Select
-                              disabled={privateConfig.enabled}
                               value={String(aiPointsOption)}
                               onValueChange={(v) =>
                                 setAdvancedConfig({
@@ -2210,6 +2219,13 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent className="border-[rgba(255,255,255,0.2)] bg-[#141414] text-white">
+                                {!AI_POINTS_OPTIONS.some((points) => points === aiPointsOption) && (
+                                  <SelectItem value={String(aiPointsOption)}>
+                                    {t('gea.aiPointsPack.tag', {
+                                      points: String(aiPointsOption / 10000),
+                                    })}
+                                  </SelectItem>
+                                )}
                                 {AI_POINTS_OPTIONS.map((points) => (
                                   <SelectItem key={points} value={String(points)}>
                                     {t('gea.aiPointsPack.tag', { points: String(points / 10000) })}
@@ -2217,8 +2233,20 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
                                 ))}
                               </SelectContent>
                             </Select>
-                            {(advancedConfig.aiPoints ?? 0) > 0 &&
-                              renderBasicMergeIcon(EBasicConfigKey.AI_POINTS)}
+                            <Input
+                              type="number"
+                              min={1}
+                              step={10000}
+                              aria-label={t('aiPoints.custom')}
+                              value={aiPointsOption}
+                              onChange={(e) =>
+                                setAdvancedConfig({
+                                  ...advancedConfig,
+                                  aiPointsOption: Math.max(1, Math.round(Number(e.target.value))),
+                                })
+                              }
+                              className="h-9 w-36 rounded-md border border-white/20 bg-transparent px-3 text-white"
+                            />
                           </Label>
                           <div className="space-y-0">
                             {hint.map((item, i) => (
@@ -2230,7 +2258,6 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
                         <NumControl
                           value={advancedConfig[key as keyof typeof advancedConfig] as number}
                           onChange={(val) => updateQuantity(key, val)}
-                          disabled={privateConfig.enabled}
                           min={min}
                         />
                       </div>
@@ -2538,6 +2565,24 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
                                 />
                               </Label>
                               <HintParagraph>{t('private.ops.basic.desc')}</HintParagraph>
+                              <Select
+                                value={privateConfig.maintenanceStandard ?? 'muse'}
+                                onValueChange={(value) =>
+                                  updatePrivateConfig({
+                                    maintenanceStandard: value as 'muse' | 'custom',
+                                  })
+                                }
+                              >
+                                <SelectTrigger className="h-9 rounded-md border-white/20 bg-transparent text-white">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="muse">{t('private.ops.museSla')}</SelectItem>
+                                  <SelectItem value="custom">
+                                    {t('private.ops.customSla')}
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
                               <DesParagraph>
                                 {prefix} {formatWithToLocaleString(privateBasicMaintenanceFee)}
                               </DesParagraph>
@@ -2702,59 +2747,66 @@ export const LeftContent: FC<{ user?: SessionUser }> = ({ user }) => {
                       )}
                     </div>
 
-                    {/* API 点数费用（默认勾选 50 万点） */}
-                    <div className="space-y-4 border-t border-[rgba(255,255,255,0.1)] pt-6">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start space-x-2">
-                          <Checkbox
-                            checked={Boolean(privateConfig.aiPointsEnabled)}
-                            onCheckedChange={(c: boolean) =>
-                              updatePrivateConfig({ aiPointsEnabled: c })
-                            }
-                            className="mt-1 size-4 shrink-0 border-white/20 data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600"
-                          />
-                          <div className="space-y-[6px]">
-                            <Label className="flex flex-wrap items-center gap-2">
-                              {t('private.aiPointsPack')}
-                              <ModuleInfoIcon
-                                description={t('moduleDesc.geaAiPointsPack')}
-                                skuKey="privateAiPoints"
-                              />
-                              <Select
-                                value={String(privateAiPoints)}
-                                onValueChange={(v) =>
-                                  updatePrivateConfig({ aiPointsOption: Number(v) })
+                    {/* 兼容历史报价中单独配置的私有化点数 */}
+                    {privateConfig.aiPointsEnabled &&
+                      !advancedConfig.geaAiPointsPack &&
+                      !advancedConfig.aiPoints && (
+                        <>
+                          <div className="space-y-4 border-t border-[rgba(255,255,255,0.1)] pt-6">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex items-start space-x-2">
+                                <Checkbox
+                                  checked={Boolean(privateConfig.aiPointsEnabled)}
+                                  onCheckedChange={(c: boolean) =>
+                                    updatePrivateConfig({ aiPointsEnabled: c })
+                                  }
+                                  className="mt-1 size-4 shrink-0 border-white/20 data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600"
+                                />
+                                <div className="space-y-[6px]">
+                                  <Label className="flex flex-wrap items-center gap-2">
+                                    {t('private.aiPointsPack')}
+                                    <ModuleInfoIcon
+                                      description={t('moduleDesc.geaAiPointsPack')}
+                                      skuKey="privateAiPoints"
+                                    />
+                                    <Select
+                                      value={String(privateAiPoints)}
+                                      onValueChange={(v) =>
+                                        updatePrivateConfig({ aiPointsOption: Number(v) })
+                                      }
+                                    >
+                                      <SelectTrigger className="h-6 w-auto min-w-[84px] gap-1 rounded-[4px] border-[rgba(255,255,255,0.2)] bg-[#141414] px-2 py-0 text-sm text-white shadow-none focus:ring-0 [&>svg]:opacity-30">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent className="border-[rgba(255,255,255,0.2)] bg-[#141414] text-white">
+                                        {AI_POINTS_OPTIONS.map((points) => (
+                                          <SelectItem key={points} value={String(points)}>
+                                            {t('gea.aiPointsPack.tag', {
+                                              points: String(points / 10000),
+                                            })}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </Label>
+                                  <HintParagraph>{t('gea.aiPointsPack.cycleHint')}</HintParagraph>
+                                  <DesParagraph>
+                                    {prefix} {formatWithToLocaleString(privateAiPointsFee)}
+                                    {t('per.year')}
+                                  </DesParagraph>
+                                </div>
+                              </div>
+                              <NumControl
+                                value={privateAiPointsQty}
+                                onChange={(val) =>
+                                  updatePrivateConfig({ aiPointsQty: Math.max(1, val) })
                                 }
-                              >
-                                <SelectTrigger className="h-6 w-auto min-w-[84px] gap-1 rounded-[4px] border-[rgba(255,255,255,0.2)] bg-[#141414] px-2 py-0 text-sm text-white shadow-none focus:ring-0 [&>svg]:opacity-30">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent className="border-[rgba(255,255,255,0.2)] bg-[#141414] text-white">
-                                  {AI_POINTS_OPTIONS.map((points) => (
-                                    <SelectItem key={points} value={String(points)}>
-                                      {t('gea.aiPointsPack.tag', {
-                                        points: String(points / 10000),
-                                      })}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </Label>
-                            <HintParagraph>{t('gea.aiPointsPack.cycleHint')}</HintParagraph>
-                            <DesParagraph>
-                              {prefix} {formatWithToLocaleString(privateAiPointsFee)}
-                              {t('per.year')}
-                            </DesParagraph>
+                                min={1}
+                              />
+                            </div>
                           </div>
-                        </div>
-                        <NumControl
-                          value={privateAiPointsQty}
-                          onChange={(val) => updatePrivateConfig({ aiPointsQty: Math.max(1, val) })}
-                          min={1}
-                        />
-                      </div>
-                    </div>
-
+                        </>
+                      )}
                     <Cost
                       cost={privateAnnualTotal}
                       costTitle={t('price.annual')}

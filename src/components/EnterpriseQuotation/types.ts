@@ -54,6 +54,7 @@ export type GeaPlanType = 'formal' | 'poc'
 
 export interface IAdvancedInfo {
   memberSeats: number
+  damPrice?: number
   /** 席位计价：按席位 / 按档位 */
   seatPricingMode?: SeatPricingMode
   /** 按档位时选中的档位 */
@@ -73,7 +74,7 @@ export interface IAdvancedInfo {
   overseasColdStorage?: number
   /** AI 点数订阅份数 */
   aiPoints: number
-  /** AI 点数订阅规格（点数/份），可选 5 万 / 10 万 / 50 万 */
+  /** AI 点数订阅规格（点数/份），支持预设或自定义点数 */
   aiPointsOption?: number
   /** GEA 基础：DAM 数字资产管理 */
   geaDam: boolean
@@ -95,6 +96,7 @@ export interface IPrivateConfig {
   opsEnabled: boolean
   /** 基础维护 */
   basicMaintenance: boolean
+  maintenanceStandard?: 'muse' | 'custom'
   /** 版本迭代 */
   versionIteration: boolean
   iterationFrequency: PrivateIterationFrequency

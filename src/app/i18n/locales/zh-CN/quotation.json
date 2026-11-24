@@ -498,5 +498,20 @@
   "expansion.baiduDrive": "百度网盘导入流量",
   "expansion.baiduDrive.desc": "百度网盘导入流量包 1TB/份（服务期内可灵活增购；消耗完即止）",
   "custom.service.section.pro": "专业/定制服务",
-  "discount.column": "优惠折扣"
+  "discount.column": "优惠折扣",
+  "module.marketing": "3K 营销计划",
+  "module.marketingStandard": "3K 营销计划－标准版",
+  "module.marketingAdvanced": "3K 营销计划－高阶版",
+  "launch.roadmap": "路线规划中",
+  "museAI.includedPoints": "包含 AI 算力点数 {{points}} 万点",
+  "marketing.includedPoints": "标准版包含 50 万 AI 点数、1 个发布平台；高阶版包含 90 万 AI 点数、4 个发布平台；均包含一次企微对接",
+  "storeInspection.requires": "需搭配「元数据自定义字段」、「收文件」模块购买，按需加购 AI 算力点数",
+  "social.kuaishou": "快手",
+  "dam.customPrice": "DAM 年费（50,000–200,000 元）",
+  "aiPoints.custom": "自定义每份 AI 点数",
+  "aiPoints.separatePools": "MuseDAM 与 GEA 点数不共用；GEA 点数不可折扣或赠送；MuseDAM 点数最低八折",
+  "private.ops.museSla": "MuseSLA 标准（免费）",
+  "private.ops.customSla": "客户定制 SLA（不含点数的 SaaS 费用 × 15%）",
+  "moduleDesc.clipoRemixBee": "包含 AI 算力点数 12.5 万点、1TB 存储",
+  "moduleDesc.clipoRemixPanda": "包含 AI 算力点数 70 万点、5TB 存储"
 }

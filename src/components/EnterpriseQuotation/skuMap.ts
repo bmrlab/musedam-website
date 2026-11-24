@@ -2,8 +2,7 @@
  * 国内版刊例价 SKU 映射（与产品价格库 CSV 对齐）
  * 前端可不展示，但报价配置 / 明细需保留该值
  */
-import { EAdvancedModules, EGeaBaseModules, EBasicConfigKey } from './enums'
-import { EPrivateImplProducts } from './enums'
+import { EAdvancedModules, EBasicConfigKey, EGeaBaseModules, EPrivateImplProducts } from './enums'
 
 /** 模块 / 基础项 / 变体 / 多选项 → SKU */
 export const MODULE_SKU_MAP: Record<string, string> = {
@@ -66,6 +65,12 @@ export const MODULE_SKU_MAP: Record<string, string> = {
   [EAdvancedModules.CLIPO_REMIX_PANDA]: 'CLR-STD',
   [EAdvancedModules.CLIPO_REMIX_LION]: 'CLR-PRO',
   [EAdvancedModules.CLIPO_REMIX]: 'CLR-STD',
+
+  [EAdvancedModules.MARKETING_STANDARD]: '3K-STD',
+  [EAdvancedModules.MARKETING_ADVANCED]: '3K-PRO',
+  'marketingStandard.standard': '3K-STD',
+  'marketingStandard.advanced': '3K-PRO',
+  'channel.kuaishou': 'SOCIAL-KS',
 
   // ④ 协作与工作流
   [EAdvancedModules.FILE_COLLECTION]: 'DAM-INBOX',

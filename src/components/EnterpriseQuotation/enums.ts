@@ -74,6 +74,8 @@ export enum EAdvancedModules {
   BATCH_TEMPLATING = 'batchTemplating',
   PROFESSIONAL_PRINT = 'professionalPrint',
   HTML_EXPORT = 'htmlExport',
+  MARKETING_STANDARD = 'marketingStandard',
+  MARKETING_ADVANCED = 'marketingAdvanced',
   MUSE_CUT = 'museCUT',
   CLIPO_REMIX = 'clipoRemix',
   CLIPO_REMIX_BEE = 'clipoRemixBee',

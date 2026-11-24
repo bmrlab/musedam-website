@@ -33,7 +33,7 @@
   "searchResults": {
     "noResults": {
       "title": "未找到結果",
-      "description": "未找到與 \"{query}\" 相關的文章",
+      "description": "未找到與 \"{{query}}\" 相關的文章",
       "suggestions": "建議：",
       "suggestionsList": [
         "檢查拼字是否正確",
@@ -43,14 +43,14 @@
     },
     "header": {
       "title": "搜尋結果",
-      "keyword": "關鍵字：\"{query}\"",
-      "foundCount": "找到 {count} 篇文章"
+      "keyword": "關鍵字：\"{{query}}\"",
+      "foundCount": "找到 {{count}} 篇文章"
     },
     "pagination": {
-      "showing": "顯示 {total} 筆結果中的前 {showing} 筆",
+      "showing": "顯示 {{total}} 筆結果中的前 {{showing}} 筆",
       "tip": "使用更具體的關鍵字可以提供更準確的搜尋結果"
     },
-    "lastUpdated": "最後更新時間：{date}"
+    "lastUpdated": "最後更新時間：{{date}}"
   },
   "common": {
     "loading": "載入中...",

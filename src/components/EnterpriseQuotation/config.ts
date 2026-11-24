@@ -170,6 +170,8 @@ const buildPricing = (isGlobal: boolean, damPriceByRole: number) => ({
           [EAdvancedModules.CLIPO_REMIX]: 0, // 海外版隐藏：报价单未列出
           [EAdvancedModules.CLIPO_REMIX_BEE]: 0, // 海外版隐藏：报价单未列出
           [EAdvancedModules.CLIPO_REMIX_PANDA]: 0, // 海外版隐藏：报价单未列出
+          [EAdvancedModules.MARKETING_STANDARD]: 0,
+          [EAdvancedModules.MARKETING_ADVANCED]: 0,
           [EAdvancedModules.CLIPO_REMIX_LION]: 0, // 海外版隐藏：报价单未列出
           [EAdvancedModules.FILE_COLLECTION]: 0, // 海外版隐藏：报价单未列出
           [EAdvancedModules.APPROVAL_CENTER]: 0, // 海外版隐藏：报价单未列出
@@ -254,8 +256,10 @@ const buildPricing = (isGlobal: boolean, damPriceByRole: number) => ({
           [EAdvancedModules.HTML_EXPORT]: 55000,
           [EAdvancedModules.MUSE_CUT]: 100000,
           [EAdvancedModules.CLIPO_REMIX]: 198000,
-          [EAdvancedModules.CLIPO_REMIX_BEE]: 98000,
-          [EAdvancedModules.CLIPO_REMIX_PANDA]: 198000,
+          [EAdvancedModules.CLIPO_REMIX_BEE]: 50000,
+          [EAdvancedModules.CLIPO_REMIX_PANDA]: 200000,
+          [EAdvancedModules.MARKETING_STANDARD]: 190000,
+          [EAdvancedModules.MARKETING_ADVANCED]: 350000,
           [EAdvancedModules.CLIPO_REMIX_LION]: 398000,
           [EAdvancedModules.FILE_COLLECTION]: 20000,
           [EAdvancedModules.APPROVAL_CENTER]: 100000,
@@ -361,7 +365,7 @@ export type IQuotationPricing = ReturnType<typeof buildPricing>
 export const usePricing = () => {
   const { t } = useTranslation('quotation')
   const { isInChina } = useCountry()
-  const { businessRole, pricingSnapshot } = useQuotationStore()
+  const { businessRole, pricingSnapshot, advancedConfig } = useQuotationStore()
   const isGlobal = !isInChina
   const prefix = isGlobal ? '$' : '¥'
   // Pod: 20w/年；Muse: 5w/年
@@ -376,7 +380,17 @@ export const usePricing = () => {
    * 报价单保存时会把当时的刊例价写进 content.pricingSnapshot，
    * 打开历史报价单时优先用快照，保证事后调价不影响已生成的报价。
    */
-  const pricing = pricingSnapshot ?? currentPricing
+  const sourcePricing = pricingSnapshot ?? currentPricing
+  const pricing =
+    !isGlobal && businessRole === 'muse' && advancedConfig.damPrice !== undefined
+      ? {
+          ...sourcePricing,
+          advanced: {
+            ...sourcePricing.advanced,
+            damPrice: Math.min(200000, Math.max(50000, advancedConfig.damPrice)),
+          },
+        }
+      : sourcePricing
 
   const moduleNames: Record<string, string> = {
     [EAdvancedModules.ADVANCED_FEATURES]: t('module.advancedFeatures'),
@@ -397,14 +411,14 @@ export const usePricing = () => {
     [EAdvancedModules.MUSE_AI_BASIC]: t('variant.basic'),
     [EAdvancedModules.MUSE_AI_STANDARD]: t('variant.standard'),
     [EAdvancedModules.MUSE_AI_ADVANCED]: t('variant.advanced'),
-    [EAdvancedModules.BATCH_TEMPLATING]: t('module.batchTemplating'),
-    [EAdvancedModules.PROFESSIONAL_PRINT]: t('module.professionalPrint'),
+    [EAdvancedModules.BATCH_TEMPLATING]: `Ingenops · ${t('module.batchTemplating')}`,
+    [EAdvancedModules.PROFESSIONAL_PRINT]: `Ingenops · ${t('module.professionalPrint')}`,
     [EAdvancedModules.HTML_EXPORT]: t('module.htmlExport'),
     [EAdvancedModules.MUSE_CUT]: 'MuseCut',
     [EAdvancedModules.CLIPO_REMIX]: t('module.clipoRemix'),
-    [EAdvancedModules.CLIPO_REMIX_BEE]: t('variant.clipoBee'),
-    [EAdvancedModules.CLIPO_REMIX_PANDA]: t('variant.clipoPanda'),
-    [EAdvancedModules.CLIPO_REMIX_LION]: t('variant.clipoLion'),
+    [EAdvancedModules.CLIPO_REMIX_BEE]: `Clipo Remix · ${t('variant.basic')}`,
+    [EAdvancedModules.CLIPO_REMIX_PANDA]: `Clipo Remix · ${t('variant.standard')}`,
+    [EAdvancedModules.CLIPO_REMIX_LION]: `Clipo Remix · ${t('variant.advanced')}`,
     [EAdvancedModules.SMART_FILM]: t('module.smartFilm'),
     [EAdvancedModules.FILE_COLLECTION]: t('module.fileCollection'),
     [EAdvancedModules.APPROVAL_CENTER]: t('module.approvalCenter'),
@@ -442,6 +456,8 @@ export const usePricing = () => {
     [EAdvancedModules.CDN_TRAFFIC]: t('module.cdnTraffic'),
     [EGeaBaseModules.DAM]: t('gea.dam'),
     [EGeaBaseModules.GEA_CONTEXT]: t('gea.context'),
+    [EAdvancedModules.MARKETING_STANDARD]: t('module.marketingStandard'),
+    [EAdvancedModules.MARKETING_ADVANCED]: t('module.marketingAdvanced'),
     [EGeaBaseModules.AI_POINTS_PACK]: t('gea.aiPointsPack'),
   }
 
@@ -627,11 +643,19 @@ export const useCustomServiceRoleOptions = (): ICustomServiceRoleOption[] => {
 
 export const useAdvancedModuleGroups = (): IModuleGroup[] => {
   const { t } = useTranslation('quotation')
-  const { pricing, moduleNames, prefix, isGlobal } = usePricing()
+  const { pricing, currentPricing, moduleNames, prefix, isGlobal } = usePricing()
   const advancedPricing = pricing.advanced
   const { isInChina } = useCountry()
-  const { businessRole } = useQuotationStore()
-  const m = advancedPricing.modules
+  const { businessRole, advancedModules } = useQuotationStore()
+  const m = {
+    ...advancedPricing.modules,
+    [EAdvancedModules.MARKETING_STANDARD]:
+      advancedPricing.modules[EAdvancedModules.MARKETING_STANDARD] ??
+      currentPricing.advanced.modules[EAdvancedModules.MARKETING_STANDARD],
+    [EAdvancedModules.MARKETING_ADVANCED]:
+      advancedPricing.modules[EAdvancedModules.MARKETING_ADVANCED] ??
+      currentPricing.advanced.modules[EAdvancedModules.MARKETING_ADVANCED],
+  }
   /** 赠送门槛：Pod 20w；Muse 10w（元数据自定义字段例外，仍为 20w）；海外版不区分 muse/pod */
   const giftThreshold =
     !isGlobal && businessRole === 'pod' ? POD_GIFT_THRESHOLD : MUSE_GIFT_THRESHOLD
@@ -680,13 +704,11 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
                 key: EAdvancedModules.ASSET_ANALYTICS,
                 label: moduleNames[EAdvancedModules.ASSET_ANALYTICS],
                 price: m[EAdvancedModules.ASSET_ANALYTICS],
-                launchTag: t('launch.oct'),
               },
               {
                 key: EAdvancedModules.BRAND_LIBRARY,
                 label: moduleNames[EAdvancedModules.BRAND_LIBRARY],
                 price: m[EAdvancedModules.BRAND_LIBRARY],
-                launchTag: t('launch.oct'),
               },
               {
                 key: EAdvancedModules.PRODUCT_LIBRARY,
@@ -741,7 +763,7 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
                 key: EAdvancedModules.AI_FEATURE_RECOGNITION,
                 label: moduleNames[EAdvancedModules.AI_FEATURE_RECOGNITION],
                 price: m[EAdvancedModules.AI_FEATURE_RECOGNITION],
-                launchTag: t('launch.oct'),
+                launchTag: t('launch.roadmap'),
                 hint: t('ai.featureRecognition.hint'),
               },
             ]),
@@ -758,7 +780,6 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
           price: 0,
           noPrice: true,
           noCheckBox: true,
-          hint: t('creative.module.hint'),
           // 海外版报价单 MuseAI 设计 Agent 不分档，只展示一档（BASIC）
           subModules: isGlobal
             ? [
@@ -766,6 +787,7 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
                   key: EAdvancedModules.MUSE_AI_BASIC,
                   label: moduleNames[EAdvancedModules.MUSE_AI],
                   price: m[EAdvancedModules.MUSE_AI_BASIC],
+                  hint: t('museAI.includedPoints', { points: 5 }),
                 },
               ]
             : [
@@ -773,16 +795,19 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
                   key: EAdvancedModules.MUSE_AI_BASIC,
                   label: moduleNames[EAdvancedModules.MUSE_AI_BASIC],
                   price: m[EAdvancedModules.MUSE_AI_BASIC],
+                  hint: t('museAI.includedPoints', { points: 5 }),
                 },
                 {
                   key: EAdvancedModules.MUSE_AI_STANDARD,
                   label: moduleNames[EAdvancedModules.MUSE_AI_STANDARD],
                   price: m[EAdvancedModules.MUSE_AI_STANDARD],
+                  hint: t('museAI.includedPoints', { points: 10 }),
                 },
                 {
                   key: EAdvancedModules.MUSE_AI_ADVANCED,
                   label: moduleNames[EAdvancedModules.MUSE_AI_ADVANCED],
                   price: m[EAdvancedModules.MUSE_AI_ADVANCED],
+                  hint: t('museAI.includedPoints', { points: 20 }),
                   launchTag: t('launch.dec'),
                 },
               ],
@@ -799,14 +824,14 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
             ? [
                 {
                   key: EAdvancedModules.BATCH_TEMPLATING,
-                  label: t('module.batchTemplating'),
+                  label: moduleNames[EAdvancedModules.BATCH_TEMPLATING],
                   price: m[EAdvancedModules.BATCH_TEMPLATING],
                 },
               ]
             : [
                 {
                   key: EAdvancedModules.BATCH_TEMPLATING,
-                  label: t('module.batchTemplating'),
+                  label: moduleNames[EAdvancedModules.BATCH_TEMPLATING],
                   price: m[EAdvancedModules.BATCH_TEMPLATING],
                 },
                 {
@@ -815,14 +840,43 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
                   price: m[EAdvancedModules.PROFESSIONAL_PRINT],
                   launchTag: t('launch.aug'),
                 },
-                {
-                  key: EAdvancedModules.HTML_EXPORT,
-                  label: moduleNames[EAdvancedModules.HTML_EXPORT],
-                  price: m[EAdvancedModules.HTML_EXPORT],
-                  launchTag: t('launch.aug'),
-                },
+                // Retain already-purchased legacy SKUs when opening saved quotations.
+                ...(advancedModules[EAdvancedModules.HTML_EXPORT]
+                  ? [
+                      {
+                        key: EAdvancedModules.HTML_EXPORT,
+                        label: moduleNames[EAdvancedModules.HTML_EXPORT],
+                        price: m[EAdvancedModules.HTML_EXPORT],
+                      },
+                    ]
+                  : []),
               ],
         },
+        ...(!isGlobal
+          ? [
+              {
+                key: EAdvancedModules.MARKETING_STANDARD,
+                label: t('module.marketing'),
+                price: m[EAdvancedModules.MARKETING_STANDARD],
+                launchTag: t('launch.roadmap'),
+                variantOptions: [
+                  {
+                    value: 'standard',
+                    label: t('variant.standard'),
+                    sku: '3K-STD',
+                    price: m[EAdvancedModules.MARKETING_STANDARD],
+                  },
+                  {
+                    value: 'advanced',
+                    label: t('variant.advanced'),
+                    sku: '3K-PRO',
+                    price: m[EAdvancedModules.MARKETING_ADVANCED],
+                  },
+                ],
+                hint: t('marketing.includedPoints'),
+              },
+            ]
+          : []),
         // 海外版隐藏：报价单未列出创意剪辑（ClipoRemix）
         ...(isGlobal
           ? []
@@ -833,26 +887,28 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
                 price: 0,
                 noPrice: true,
                 noCheckBox: true,
-                hint: t('creative.module.hint'),
                 subModules: [
                   {
                     key: EAdvancedModules.CLIPO_REMIX_BEE,
                     label: moduleNames[EAdvancedModules.CLIPO_REMIX_BEE],
                     price: m[EAdvancedModules.CLIPO_REMIX_BEE],
-                    launchTag: t('launch.sep'),
+                    hint: t('moduleDesc.clipoRemixBee'),
                   },
                   {
                     key: EAdvancedModules.CLIPO_REMIX_PANDA,
                     label: moduleNames[EAdvancedModules.CLIPO_REMIX_PANDA],
                     price: m[EAdvancedModules.CLIPO_REMIX_PANDA],
-                    launchTag: t('launch.sep'),
+                    hint: t('moduleDesc.clipoRemixPanda'),
                   },
-                  {
-                    key: EAdvancedModules.CLIPO_REMIX_LION,
-                    label: moduleNames[EAdvancedModules.CLIPO_REMIX_LION],
-                    price: m[EAdvancedModules.CLIPO_REMIX_LION],
-                    launchTag: t('launch.sep'),
-                  },
+                  ...(advancedModules[EAdvancedModules.CLIPO_REMIX_LION]
+                    ? [
+                        {
+                          key: EAdvancedModules.CLIPO_REMIX_LION,
+                          label: moduleNames[EAdvancedModules.CLIPO_REMIX_LION],
+                          price: m[EAdvancedModules.CLIPO_REMIX_LION],
+                        },
+                      ]
+                    : []),
                 ],
               },
             ]),
@@ -955,6 +1011,7 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
                 key: EAdvancedModules.STORE_INSPECTION_AGENT,
                 label: moduleNames[EAdvancedModules.STORE_INSPECTION_AGENT],
                 price: m[EAdvancedModules.STORE_INSPECTION_AGENT],
+                hint: t('storeInspection.requires'),
                 launchTag: t('launch.sep'),
               },
               {
@@ -1041,6 +1098,7 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
                       fullRow: true,
                     },
                     { label: 'YouTube', value: 'youtube' },
+                    { label: t('social.kuaishou'), value: 'kuaishou' },
                     { label: 'TikTok', value: 'tiktok' },
                     { label: 'Facebook Page', value: 'facebook' },
                     { label: 'Instagram Business', value: 'instagram' },
@@ -1223,7 +1281,7 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
                 price: m[EAdvancedModules.CDN_TRAFFIC],
                 tag: '10TB',
                 hint: t('cdnTraffic.hint'),
-                min: 1,
+                min: 0.1,
               },
               {
                 key: EAdvancedModules.GA_CONTAINER,
@@ -1240,7 +1298,7 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
                     price: m[EAdvancedModules.CDN_GLOBAL],
                     hint: t('ga.cdnOss.hint'),
                     tag: '10TB',
-                    min: 1,
+                    min: 0.1,
                   },
                   {
                     key: EAdvancedModules.GA,
@@ -1248,7 +1306,7 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
                     price: m[EAdvancedModules.GA],
                     hint: t('ga.dedicatedLine.hint'),
                     tag: '10TB',
-                    min: 1,
+                    min: 0.1,
                   },
                 ],
               },
@@ -1321,6 +1379,7 @@ export const useAdvancedModuleGroups = (): IModuleGroup[] => {
     advanced: 'taskWorkflow.advanced',
   }
   const CHANNEL_SKU_BY_VALUE: Record<string, string> = {
+    kuaishou: 'channel.kuaishou',
     xiaohongshu: 'channel.xiaohongshu',
     douyin: 'channel.douyin',
     wechat: 'channel.wechat',

@@ -499,5 +499,20 @@
   "expansion.baiduDrive": "百度網盤匯入流量",
   "expansion.baiduDrive.desc": "百度網盤匯入流量包 1TB/份（服務期內可靈活增購；消耗完即止）",
   "custom.service.section.pro": "專業/客製服務",
-  "discount.column": "優惠折扣"
+  "discount.column": "優惠折扣",
+  "module.marketing": "3K 行銷計畫",
+  "module.marketingStandard": "3K 行銷計畫－標準版",
+  "module.marketingAdvanced": "3K 行銷計畫－高階版",
+  "launch.roadmap": "路線規劃中",
+  "museAI.includedPoints": "包含 AI 算力點數 {{points}} 萬點",
+  "marketing.includedPoints": "標準版包含 50 萬 AI 點數、1 個發布平台；高階版包含 90 萬 AI 點數、4 個發布平台；均包含一次企微對接",
+  "storeInspection.requires": "需搭配「中繼資料自訂欄位」、「收檔案」模組購買，按需加購 AI 算力點數",
+  "social.kuaishou": "快手",
+  "dam.customPrice": "DAM 年費（50,000–200,000 元）",
+  "aiPoints.custom": "自訂每份 AI 點數",
+  "aiPoints.separatePools": "MuseDAM 與 GEA 點數不共用；GEA 點數不可折扣或贈送；MuseDAM 點數最低八折",
+  "private.ops.museSla": "MuseSLA 標準（免費）",
+  "private.ops.customSla": "客戶自訂 SLA（不含點數的 SaaS 費用 × 15%）",
+  "moduleDesc.clipoRemixBee": "包含 AI 算力點數 12.5 萬點、1TB 儲存",
+  "moduleDesc.clipoRemixPanda": "包含 AI 算力點數 70 萬點、5TB 儲存"
 }
