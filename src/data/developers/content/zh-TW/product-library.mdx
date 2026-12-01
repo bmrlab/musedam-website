@@ -1,5 +1,7 @@
 ## 快速接入
 
+**業務模型與介面邊界**：商品庫管理商品、品牌、分類和資訊範本；「關聯素材」指商品與 DAM 素材庫中素材的關聯關係，不存在獨立的「商品庫素材」業務物件。介面從素材庫選擇素材，並儲存來源（`provider`）與素材識別碼（`externalMaterialId`）。自訂圖片/檔案欄位可使用下文的 `damAssetId` 引用素材庫素材；請勿將 `relatedAssetIds` 視為 DAM 素材 ID 清單。下文保留的 `listAssets` / `getAsset` 是現有實作的媒體檔案引用查詢介面，不是素材庫搜尋介面。
+
 商品庫全部 28 個操作統一使用 POST `https://open.musedam.cc/api/muse/product-api`。透過 `service` 指定下文的操作識別碼，所有業務參數放在扁平 JSON 請求本文中。
 
 1. 取得 MuseDAM API Key。
@@ -14,7 +16,7 @@
 | --- | --- |
 | `view_only` | 檢視品牌、分類、資訊範本及已發佈商品；核對商品 ID 可見性。 |
 | `usable` | 包含 `view_only` 全部操作，另可在讀取商品時取得原檔簽名下載連結（`downloadUrl`），以及建立商品分享（`createProductShare`）。 |
-| `editable` | 包含 `usable` 全部操作，另可查詢素材庫素材（`listAssets` / `getAsset`）、建立和編輯商品、存取草稿、發佈或退回草稿及軟刪除商品。 |
+| `editable` | 包含 `usable` 全部操作，另可查詢媒體檔案引用（`listAssets` / `getAsset`）、建立和編輯商品、存取草稿、發佈或退回草稿及軟刪除商品。 |
 | `manage` | 管理全部資源，包括新增/修改/刪除品牌、分類、資訊範本，撤銷分享，以及查詢團隊分享與下載記錄。 |
 
 每個角色包含上一級角色的權限。後續範例中的資源 ID 需替換為實際值。
@@ -97,7 +99,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | --- | --- |
 | 數值型資源 ID | 正整數，最大 `2147483647`。 |
 | 範本、分組、欄位、版本 ID | 字串，原樣保存，請勿假定為 UUID 格式。 |
-| 素材 ID | 使用素材查詢介面（`listAssets` / `getAsset`）回傳的素材 `id`。 |
+| 檔案引用 ID | `listAssets` / `getAsset` 回傳內部檔案引用 ID，不是 DAM 素材 ID。 |
 | 分類 `iconAssetId` | 分類圖示專屬資源 ID（在網頁端上傳分類圖示後產生，可從既有分類詳情中取得；與 `listAssets` 回傳的素材 ID 不同，Open API 暫不支援上傳或列舉分類圖示資源）。 |
 | `size` | 十進位位元組數字串或 `null`，避免大型檔案精度遺失。 |
 | 日期時間 | RFC 3339 字串或 `null`；同步游標時間戳記需保留完整 6 位小數。 |
@@ -1560,6 +1562,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 ## 商品
 
 <details id="template-pins-and-field-values">
+
+自訂 `image` / `file` 欄位現在支援顯式素材庫引用：`[{"damAssetId":435627}]`。既有數字陣列仍表示內部檔案引用 ID，兩種 ID 不會自動互換。伺服器以呼叫者在素材庫中的權限查詢素材，並依固定模板版本校驗類型、大小和數量；不可存取或不存在的素材不會寫入。`relatedAssetIds` 仍為相容欄位，不適用此素材庫關聯寫法。
 <summary>模板版本與自訂欄位</summary>
 
 商品建立時儲存模板版本。讀取 `templateDefinition` 解釋 `templateFields`；後續模板變更或刪除不影響這個版本，`updateProduct` 不能更換模板。`templateFields` 以固定版本中的**自訂欄位 ID**（`isSystemField: false` 的 `field.id`）為鍵，更新時淺合併；省略的欄位保持不變。系統欄位（`name`、`sku`、`brand`、`category`、`description`、`mainImage`）必須透過頂層請求參數傳入，傳入 `templateFields` 會被拒絕。
@@ -1577,12 +1581,29 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | `dateRange` | 恰好兩個上述有效日期字串組成的陣列 `[start, end]`，須滿足 `start <= end`；不接受物件或 `[]` 清空。 |
 | `select`、`radio` | 單一字串，必須匹配欄位 `config.options` 中的選項 `value`；不保證空字串清空。 |
 | `checkbox` | 選項 `value` 字串陣列，每項須存在於欄位 `config.options` 中；`[]` 清空。 |
-| `image`、`file` | 素材查詢介面回傳的素材 `id` 陣列；`[]` 清空。 |
+| `image`、`file` | 陣列元素可以是 `{ "damAssetId": 435627 }`（素材庫 ID）或數字（相容內部檔案引用 ID）；傳 `[]` 清空。請勿直接用 `[435627]` 表示素材庫 ID。 |
 | `richtext` | `html` 模式為原樣儲存的字串（不裁剪空白）；`delta` 模式為 `{ "ops": [...] }`，`ops` 是物件陣列，內部可包含 `null`。 |
 
 所有自訂欄位的輸入值均不接受根值 `null`；省略欄位可保留原值。
 
 草稿可缺少必填值，但提交和合併後的欄位仍須滿足類型／選項規則；發布或編輯已發布商品會驗證完整商品。一次寫入的全部媒體引用（`coverAssetId`、`imageAssetIds`、`relatedAssetIds` 及所有自訂 `image`/`file` 欄位）合計最多 100 個，只接受本商品庫既有的素材 ID（`listAssets` 回傳的 `id`）。媒體列表省略時保留，`[]` 清空；未傳 `coverAssetId` 時，首張 `imageAssetIds` 圖片成為封面。
+
+**將素材庫 PDF 填入商品檔案欄位**
+
+先以 `getProduct` 取得固定模板定義，確認欄位 `id` 與 `type: "file"`。請將 `PDF_FIELD_ID` 換成實際欄位 ID。請求適用於可編輯草稿；已發佈或審批中的商品仍受既有審批規則限制。無需先呼叫 `getAsset` 或再次上傳 PDF。
+
+```bash
+curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
+  --header "Authorization: Bearer ${MUSEDAM_API_KEY}" \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "service": "updateProduct",
+    "id": 35,
+    "templateFields": {
+      "PDF_FIELD_ID": [{"damAssetId": 435627}]
+    }
+  }'
+```
 
 </details>
 
@@ -1624,7 +1645,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 <details>
 <summary>鏈接缺失、舊版媒體和外部預覽如何處理？</summary>
 
-- 非圖片素材只返回派生預覽，原始 PDF、壓縮包和文檔不會作為預覽回退。素材庫素材查詢和模板配置只包含預覽。
+- 非圖片素材只返回派生預覽，原始 PDF、壓縮包和文檔不會作為預覽回退。媒體檔案引用查詢和模板配置只包含預覽。
 - 缺少下載權限（如 `view_only` 角色）或關聯無法解析時，會省略 `downloadUrl` 和 `downloadUrlExpiresAt`；具備權限（`usable`、`editable` 或 `manage` 角色）但原文件不可用時，這些值可能為 null。
 - 已存儲的外部 DAM 縮略圖或預覽，只對未設置過期時間的 API key 返回，並先排除已知原文件 URL。它們的有效期由第三方控制，不保證短有效期，也不保證校驗提供方簽名。
 - API key 設置了 `expiresAt` 時，過期時間無法驗證的外部預覽返回 null。查詢參數中形似簽名的值不能作為可信的過期依據。
@@ -1634,6 +1655,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
+上表時長適用於本服務簽發的連結；素材庫回傳的第三方連結依來源服務實際到期時間處理。素材庫引用於讀取時重新核驗呼叫者權限並取得連結。第三方連結無法確認到期時間，或有效期超過 API Key 到期時間時回傳 `null`；不以 PDF 原檔地址作為預覽。
+
 <details id="product-media-fields">
 <summary>封面、圖片和關聯素材返回哪些字段？</summary>
 
@@ -1641,7 +1664,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 | 欄位 | 類型 | 說明 |
 | --- | --- | --- |
-| `id` | 整數或 null | 素材查詢介面（`listAssets` / `getAsset`）回傳的素材 ID |
+| `id` | 整數或 null | 內部檔案引用 ID，可為 null；不是 DAM 素材 ID。純 DAM 關聯沒有內部檔案記錄時仍可回傳媒體資訊，此時 `id` 為 null。目前回應不暴露 `provider` / `externalMaterialId`，不能據此還原 DAM 關聯識別碼。 |
+| `damAssetId` | Integer | 素材庫 ID；素材庫引用的自訂媒體回傳此欄位，可用 `{ "damAssetId": value }` 寫回。內部檔案引用不回傳。 |
 | `name`、`mimeType` | 字串或 null | 文件名、MIME 類型 |
 | `size` | 字串或 null | 十進制字節數，如 `"2048"`，不是 JSON 數字 |
 | `width`、`height`、`duration` | 數字或 null | 媒體尺寸和時長 |
@@ -1673,7 +1697,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | templateFields | Object | 以穩定範本欄位 ID 為鍵的欄位值。 |
 | cover | Object | 商品封面。不接受未定義欄位；可為 null。巢狀欄位：[封面媒體欄位](#product-media-fields) |
 | images | List&lt;PublicAsset&gt; | 商品圖片。巢狀欄位：[媒體欄位](#product-media-fields) |
-| relatedAssets | List&lt;PublicAsset&gt; | 相關素材。巢狀欄位：[媒體欄位](#product-media-fields) |
+| relatedAssets | List&lt;PublicAsset&gt; | 商品關係中的媒體資訊，包括既有 DAM 關聯；回應物件不能作為 DAM 關聯寫入識別碼。巢狀欄位：[媒體欄位](#product-media-fields) |
 
 </details>
 
@@ -1903,7 +1927,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **請求方式**： POST
 
-**介面描述**：僅建立草稿商品。建立時解析並固定一個模板版本；自訂欄位依據該不可變定義進行校驗。可關聯同一商品庫中現有的素材 ID（透過 `listAssets` 查詢）；不支援直接上傳檔案或遠端 URL 匯入。
+**介面描述**：僅建立草稿商品。建立時解析並固定一個模板版本；自訂欄位依據該不可變定義進行校驗。自訂圖片/檔案欄位可引用素材庫 ID（`{"damAssetId":435627}`），並相容內部檔案引用 ID；不支援直接上傳檔案或遠端 URL 匯入。
 
 所需角色：editable 或 manage。
 
@@ -1923,10 +1947,10 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | categoryId | Integer | 否 | 正整數 ID，最大 2147483647。 |
 | ownerUserId | Integer | 否 | 正整數 ID，最大 2147483647。 |
 | templateId | String | 否 | 最短 1 個字元；最長 128 個字元 |
-| templateFields | Object | 否 | 以模板中自訂欄位的 `id`（`isSystemField: false`）為鍵；更新時淺合併，省略的欄位保持不變。傳入系統欄位 ID 或未知欄位 ID 會被拒絕。草稿同樣會校驗欄位類型與選項合法性（詳見[模板版本與自訂欄位](#template-pins-and-field-values)）。`image`/`file` 類型的值為素材 ID 陣列（`listAssets` 回傳的 `id`），而非 URL 或物件。 |
-| coverAssetId | Integer | 否 | 正整數 ID，最大 2147483647。 |
-| imageAssetIds | List&lt;Integer&gt; | 否 | 每個元素：正整數 ID，最大 2147483647；最多 100 項 |
-| relatedAssetIds | List&lt;Integer&gt; | 否 | 每個元素：正整數 ID，最大 2147483647；最多 100 項 |
+| templateFields | Object | 否 | 以模板中自訂欄位的 `id`（`isSystemField: false`）為鍵；更新時淺合併，省略的欄位保持不變。傳入系統欄位 ID 或未知欄位 ID 會被拒絕。草稿同樣會校驗欄位類型與選項合法性（詳見[模板版本與自訂欄位](#template-pins-and-field-values)）。`image`/`file` 類型的值為 `{"damAssetId":435627}` 物件或相容內部檔案引用 ID 組成的陣列，不能傳 URL 或任意物件。 |
+| coverAssetId | Integer | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
+| imageAssetIds | List&lt;Integer&gt; | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
+| relatedAssetIds | List&lt;Integer&gt; | 否 | 相容欄位：現有實作接收內部檔案引用 ID（`listAssets` / `getAsset` 回傳的 `id`），不接收 DAM 素材 ID，也不能實現介面的素材庫關聯。更新一般商品資訊時請省略此欄位；傳值會取代全部 `related` 關係（包括既有 DAM 關聯），並清空舊的 `linkedAssetIds`；`[]` 清空。正整數，最大 2147483647，最多 100 項。 |
 
 **回應參數**： `200`，`result.data`：ProductDetail。 [欄位說明](#fields-ProductDetail)
 
@@ -2407,10 +2431,10 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | brandId | Integer | 否 | 正整數 ID，最大 2147483647。 |
 | categoryId | Integer | 否 | 正整數 ID，最大 2147483647。 |
 | ownerUserId | Integer | 否 | 正整數 ID，最大 2147483647。 |
-| templateFields | Object | 否 | 以模板中自訂欄位的 `id`（`isSystemField: false`）為鍵；更新時淺合併，省略的欄位保持不變。傳入系統欄位 ID 或未知欄位 ID 會被拒絕。草稿同樣會校驗欄位類型與選項合法性（詳見[模板版本與自訂欄位](#template-pins-and-field-values)）。`image`/`file` 類型的值為素材 ID 陣列（`listAssets` 回傳的 `id`），而非 URL 或物件。始終依據商品固定的模板版本進行校驗，即使原模板已被刪除。 |
-| coverAssetId | Integer | 否 | 正整數 ID，最大 2147483647。 |
-| imageAssetIds | List&lt;Integer&gt; | 否 | 每個元素：正整數 ID，最大 2147483647；最多 100 項 |
-| relatedAssetIds | List&lt;Integer&gt; | 否 | 每個元素：正整數 ID，最大 2147483647；最多 100 項 |
+| templateFields | Object | 否 | 以模板中自訂欄位的 `id`（`isSystemField: false`）為鍵；更新時淺合併，省略的欄位保持不變。傳入系統欄位 ID 或未知欄位 ID 會被拒絕。草稿同樣會校驗欄位類型與選項合法性（詳見[模板版本與自訂欄位](#template-pins-and-field-values)）。`image`/`file` 類型的值為 `{"damAssetId":435627}` 物件或相容內部檔案引用 ID 組成的陣列，不能傳 URL 或任意物件。始終依據商品固定的模板版本進行校驗，即使原模板已被刪除。 |
+| coverAssetId | Integer | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
+| imageAssetIds | List&lt;Integer&gt; | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
+| relatedAssetIds | List&lt;Integer&gt; | 否 | 相容欄位：現有實作接收內部檔案引用 ID（`listAssets` / `getAsset` 回傳的 `id`），不接收 DAM 素材 ID，也不能實現介面的素材庫關聯。更新一般商品資訊時請省略此欄位；傳值會取代全部 `related` 關係（包括既有 DAM 關聯），並清空舊的 `linkedAssetIds`；`[]` 清空。正整數，最大 2147483647，最多 100 項。 |
 
 **回應參數**： `200`，`result.data`：ProductDetail。 [欄位說明](#fields-ProductDetail)
 
@@ -2838,7 +2862,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-## 素材
+## 媒體檔案引用（相容介面）
+
+本節保留現有服務的媒體檔案引用查詢契約。`LibraryAsset` 是歷史回應型別名稱，`id` 是內部檔案記錄（`FilePath`）ID，不是商品 ID，也不是 DAM 素材庫的素材 ID。這些記錄用於解析商品圖片與檔案顯示，不構成獨立的素材業務模組。檢索 DAM 素材請使用[素材檢索](./search)，查詢商品請使用 `listProducts` / `getProduct`。
 
 <details id="fields-LibraryAsset">
 <summary>LibraryAsset 回傳欄位</summary>
@@ -2856,13 +2882,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 查找現有素材庫素材
+### 查詢可引用的媒體檔案
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：列出當前 API Key 所屬商品庫中有效的非資料夾素材，按 `id` 升序排列。僅回傳預覽地址（`previewUrl`），不回傳原始檔案下載連結。回傳的素材 `id` 僅用於商品主圖（`coverAssetId`、`imageAssetIds`）、關聯素材（`relatedAssetIds`）及自訂圖片/檔案欄位；分類圖示使用獨立資源 ID，品牌沒有 `iconAssetId` 欄位。本介面僅查詢既有素材，不支援直接上傳檔案。
+**介面描述**：列出當前 API Key 可存取的有效非資料夾內部檔案引用（不檢索 DAM 素材，也不查詢商品），按 `id` 升序排列。僅回傳預覽地址（`previewUrl`），不回傳原始檔案下載連結。回傳的 `id` 是內部檔案引用，可用於現有圖片/檔案欄位寫入；`relatedAssetIds` 僅為相容欄位，不建立 DAM 素材關聯；分類圖示使用獨立資源 ID，品牌沒有 `iconAssetId` 欄位。本介面僅查詢既有內部檔案引用，不支援直接上傳檔案。
 
 所需角色：editable 或 manage。
 
@@ -2875,7 +2901,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | service | String | 是 | 服務識別碼，固定為 `listAssets`。 |
 | page | Integer | 否 | 頁碼，正整數，預設 1 |
 | pageSize | Integer | 否 | 每頁筆數，正整數，預設 20，上限 100。 |
-| search | String | 否 | 去除首尾空白、不區分大小寫的子串匹配：匹配素材庫素材 `name`。 |
+| search | String | 否 | 去除首尾空白、不區分大小寫的子串匹配：匹配檔案記錄 `name`。 |
 | mimeType | String | 否 | 去除首尾空白、不區分大小寫的 MIME 前綴，例如 image/ 或 application/pdf。 |
 
 **回應參數**： `200`，`result.data`：List&lt;LibraryAsset&gt;。 [欄位說明](#fields-LibraryAsset) 分頁欄位見[請求與回應](#wire-format-and-identifiers)。
@@ -2930,13 +2956,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 獲取現有素材庫素材詳情
+### 獲取媒體檔案引用詳情
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：返回當前商品庫中指定素材的預覽地址與媒體中繼資料（資料夾或已刪除素材返回 404）。
+**介面描述**：返回指定內部檔案引用的預覽地址與媒體中繼資料（資料夾或已刪除素材返回 404）。
 
 所需角色：editable 或 manage。
 

@@ -63,8 +63,7 @@ export default async function DeveloperPage({ params }: Props) {
   const Content = (english ? englishContent : lng === 'zh-TW' ? traditionalContent : content)[
     slug as keyof typeof content
   ]
-  // 商品库只在国内提供，文档始终显示国内地址
-  const region = slug === 'product-library' ? 'cn' : getDeveloperRegion()
+  const region = getDeveloperRegion()
   const group = getDeveloperGroups(lng).find((group) => group.id === page.group)
   const index = developerNavigation.findIndex((page) => page.slug === slug)
   const previous = developerNavigation[index - 1]

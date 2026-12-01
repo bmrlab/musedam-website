@@ -3,12 +3,16 @@
   "info": {
     "title": "Product Library Open API",
     "version": "1.0.0",
-    "description": "Existing MuseDAM API keys require explicit team-scoped API Key Collaborator access and fresh caller-key validation upstream. Roles determine capabilities; this API does not manage keys or collaborators. Send POST /api/muse/product-api with Authorization: Bearer <APIKEY> and a flat JSON body containing service and its business parameters. Bodies are capped at 1048576 bytes. The public gateway returns HTTP 200 for successful operations (including creation) and handled failures. Success has code \"0\", result.success true, and resource data in result.data; lists include result.pagination. The observed success message is \"OK\", but wording is not a contract. Handled failures have a nonzero string code and result null: MB100005 for upstream service failures and MO100002 for invalid credentials. Other gateway codes may occur. Never infer success from HTTP 200 alone or parse message as a protocol. Preserve the response traceId; the gateway may replace a submitted traceId. Internal HTTP statuses, headers and error bodies are retained only as diagnostic references in x-internal-responses and x-services; forwarding of Retry-After and X-Request-Id is not guaranteed. Reconcile state before retrying an uncertain mutation. The public API provides no file-download or export operations; browser, member and share downloads are unchanged."
+    "description": "Product Library manages products, brands, categories and information templates. Related assets are associations to assets in the DAM asset library, rather than a separate asset entity owned by Product Library. The UI selects DAM assets and stores `provider` plus `externalMaterialId`. Custom image/file fields accept explicit {\"damAssetId\":435627} references. relatedAssetIds remains a legacy internal-file field. The existing `listAssets` / `getAsset` operations below query internal media file references, not the DAM asset library. Existing MuseDAM API keys require explicit team-scoped API Key Collaborator access and fresh caller-key validation upstream. Roles determine capabilities; this API does not manage keys or collaborators. Send POST /api/muse/product-api with Authorization: Bearer <APIKEY> and a flat JSON body containing service and its business parameters. Bodies are capped at 1048576 bytes. The public gateway returns HTTP 200 for successful operations (including creation) and handled failures. Success has code \"0\", result.success true, and resource data in result.data; lists include result.pagination. The observed success message is \"OK\", but wording is not a contract. Handled failures have a nonzero string code and result null: MB100005 for upstream service failures and MO100002 for invalid credentials. Other gateway codes may occur. Never infer success from HTTP 200 alone or parse message as a protocol. Preserve the response traceId; the gateway may replace a submitted traceId. Internal HTTP statuses, headers and error bodies are retained only as diagnostic references in x-internal-responses and x-services; forwarding of Retry-After and X-Request-Id is not guaranteed. Reconcile state before retrying an uncertain mutation. The public API provides no file-download or export operations; browser, member and share downloads are unchanged."
   },
   "servers": [
     {
+      "url": "https://open.musedam.ai",
+      "description": "MuseDAM Overseas public API"
+    },
+    {
       "url": "https://open.musedam.cc",
-      "description": "MuseDAM public API"
+      "description": "MuseDAM Mainland China public API"
     }
   ],
   "security": [
@@ -185,7 +189,8 @@
                     "service": "updateProduct",
                     "id": 40,
                     "templateFields": {
-                      "field_color": "Blue"
+                      "field_color": "Blue",
+                      "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                     }
                   }
                 },
@@ -924,7 +929,8 @@
                             "templateId": "template_example",
                             "templateVersionId": "version_one",
                             "templateFields": {
-                              "field_color": "Blue"
+                              "field_color": "Blue",
+                              "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                             },
                             "cover": {
                               "id": 30,
@@ -987,7 +993,8 @@
                             "templateId": "template_example",
                             "templateVersionId": "version_one",
                             "templateFields": {
-                              "field_color": "Blue"
+                              "field_color": "Blue",
+                              "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                             },
                             "cover": {
                               "id": 30,
@@ -1069,7 +1076,8 @@
                           "templateId": "template_example",
                           "templateVersionId": "version_one",
                           "templateFields": {
-                            "field_color": "Blue"
+                            "field_color": "Blue",
+                            "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                           },
                           "cover": {
                             "id": 30,
@@ -1183,7 +1191,9 @@
                           "draftReason": null,
                           "templateId": null,
                           "templateVersionId": null,
-                          "templateFields": {},
+                          "templateFields": {
+                            "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                          },
                           "cover": null,
                           "images": [],
                           "relatedAssets": [],
@@ -1218,7 +1228,8 @@
                           "templateId": "template_example",
                           "templateVersionId": "version_one",
                           "templateFields": {
-                            "field_color": "Blue"
+                            "field_color": "Blue",
+                            "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                           },
                           "cover": {
                             "id": 30,
@@ -1335,7 +1346,8 @@
                           "templateId": "template_example",
                           "templateVersionId": "version_one",
                           "templateFields": {
-                            "field_color": "Blue"
+                            "field_color": "Blue",
+                            "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                           },
                           "cover": {
                             "id": 30,
@@ -1466,7 +1478,8 @@
                           "templateId": "template_example",
                           "templateVersionId": "version_one",
                           "templateFields": {
-                            "field_color": "Blue"
+                            "field_color": "Blue",
+                            "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                           },
                           "cover": {
                             "id": 30,
@@ -1935,7 +1948,9 @@
                           "draftReason": null,
                           "templateId": "template_example",
                           "templateVersionId": "version_one",
-                          "templateFields": {},
+                          "templateFields": {
+                            "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                          },
                           "cover": {
                             "id": 30,
                             "name": "cover.jpg",
@@ -6854,7 +6869,8 @@
                                 "templateId": "template_example",
                                 "templateVersionId": "version_one",
                                 "templateFields": {
-                                  "field_color": "Blue"
+                                  "field_color": "Blue",
+                                  "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                                 },
                                 "cover": {
                                   "id": 30,
@@ -6917,7 +6933,8 @@
                                 "templateId": "template_example",
                                 "templateVersionId": "version_one",
                                 "templateFields": {
-                                  "field_color": "Blue"
+                                  "field_color": "Blue",
+                                  "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                                 },
                                 "cover": {
                                   "id": 30,
@@ -7065,7 +7082,9 @@
                               "draftReason": null,
                               "templateId": "template_example",
                               "templateVersionId": "version_one",
-                              "templateFields": {},
+                              "templateFields": {
+                                "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                              },
                               "cover": {
                                 "id": 30,
                                 "name": "cover.jpg",
@@ -7253,7 +7272,8 @@
                               "templateId": "template_example",
                               "templateVersionId": "version_one",
                               "templateFields": {
-                                "field_color": "Blue"
+                                "field_color": "Blue",
+                                "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                               },
                               "cover": {
                                 "id": 30,
@@ -7367,7 +7387,9 @@
                               "draftReason": null,
                               "templateId": null,
                               "templateVersionId": null,
-                              "templateFields": {},
+                              "templateFields": {
+                                "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                              },
                               "cover": null,
                               "images": [],
                               "relatedAssets": [],
@@ -7402,7 +7424,8 @@
                               "templateId": "template_example",
                               "templateVersionId": "version_one",
                               "templateFields": {
-                                "field_color": "Blue"
+                                "field_color": "Blue",
+                                "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                               },
                               "cover": {
                                 "id": 30,
@@ -7587,7 +7610,8 @@
                               "templateId": "template_example",
                               "templateVersionId": "version_one",
                               "templateFields": {
-                                "field_color": "Blue"
+                                "field_color": "Blue",
+                                "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                               },
                               "cover": {
                                 "id": 30,
@@ -7864,7 +7888,8 @@
                               "templateId": "template_example",
                               "templateVersionId": "version_one",
                               "templateFields": {
-                                "field_color": "Blue"
+                                "field_color": "Blue",
+                                "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
                               },
                               "cover": {
                                 "id": 30,
@@ -8076,8 +8101,8 @@
             }
           },
           "listAssets": {
-            "summary": "Find existing library assets",
-            "description": "Lists live non-directory FilePath assets in the key library, ordered by id. Requires either products:create or products:update under editable/manage role, not products:read. Returns previews only, never original download fields. Use FilePath id in product writes; uploads are outside v1.",
+            "summary": "List available media file references",
+            "description": "Lists available internal FilePath references, ordered by id; does not search DAM assets or products. Requires either products:create or products:update under editable/manage role, not products:read. Returns previews only, never original download fields. Use FilePath id in product writes; uploads are outside v1.",
             "tags": [
               "assets"
             ],
@@ -8172,8 +8197,8 @@
             }
           },
           "getAsset": {
-            "summary": "Read an existing library asset",
-            "description": "Returns a live same-library FilePath with preview-only media metadata. Same create-or-update gate as listing.",
+            "summary": "Get a media file reference",
+            "description": "Returns an available internal FilePath reference with preview-only media metadata, not a DAM lookup by asset ID. Same create-or-update gate as listing.",
             "tags": [
               "assets"
             ],
@@ -8945,7 +8970,7 @@
           "previewUrl"
         ],
         "additionalProperties": false,
-        "description": "Preview-only asset projection used by library asset lookup and template configuration. FilePath ID, or null for unresolved/legacy media. No download properties."
+        "description": "Preview-only asset projection used by internal media file reference lookup and template configuration. FilePath ID, or null for unresolved/legacy media. No download properties."
       },
       "LibraryAsset": {
         "type": "object",
@@ -8953,7 +8978,8 @@
           "id": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Internal file reference ID, or null; not a DAM asset ID. A DAM association without an internal file record may still return media metadata with id null. The current response does not expose provider / externalMaterialId and cannot be used to reconstruct the DAM association identity."
           },
           "name": {
             "type": "string",
@@ -8998,7 +9024,7 @@
           "previewUrl"
         ],
         "additionalProperties": false,
-        "description": "A live FilePath in this product library. Use its id in product media writes. Contains preview fields only, regardless of products:download."
+        "description": "This section retains the existing media-file lookup contract. `LibraryAsset` is a legacy response type name. Its `id` identifies an internal file record (`FilePath`), not a product or DAM asset. These records resolve product images and files; they do not define a separate asset business module. Use [Asset search](./search) to search DAM assets and `listProducts` / `getProduct` to query products."
       },
       "PublicAsset": {
         "type": "object",
@@ -9007,7 +9033,8 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647,
-            "nullable": true
+            "nullable": true,
+            "description": "Internal file reference ID, or null; not a DAM asset ID. A DAM association without an internal file record may still return media metadata with id null. The current response does not expose provider / externalMaterialId and cannot be used to reconstruct the DAM association identity."
           },
           "name": {
             "type": "string",
@@ -9050,6 +9077,12 @@
             "format": "date-time",
             "description": "RFC 3339 UTC timestamp string. Preserve all fractional digits; sync product updatedAt uses six digits.",
             "nullable": true
+          },
+          "damAssetId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Present for DAM-backed custom image/file fields. id remains null for these references."
           }
         },
         "required": [
@@ -9063,7 +9096,7 @@
           "previewUrl"
         ],
         "additionalProperties": false,
-        "description": "Product media projection. id is FilePath.id, never AssetObject.id or ProductAsset.id. Download properties are omitted unless a current, resolvable product association is downloadable under products:read + products:download and role usable/editable/manage. An authorized unavailable original may return null. Non-image originals never serve as previews. Preview null means unavailable. For a finite key, stored third-party previews with unverifiable expiry return null. Keys without expiry retain eligible stored third-party previews; their lifetime is provider-controlled, without a service-issued TTL guarantee."
+        "description": "Product media projection, including existing DAM relationships. Internal file reference ID, or null; not a DAM asset ID. A DAM association without an internal file record may still return media metadata with id null. The current response does not expose provider / externalMaterialId and cannot be used to reconstruct the DAM association identity."
       },
       "FieldConfig": {
         "type": "object",
@@ -9552,7 +9585,7 @@
           "templateFields": {
             "type": "object",
             "additionalProperties": {},
-            "description": "Map keyed by stable field ID from the pinned definition, not field key/name. Custom image/file values are projected PublicAsset arrays when populated; an empty value may be null, and a field with no stored value may be omitted. Scalars retain their JSON types."
+            "description": "Map keyed by stable field ID from the pinned definition, not field key/name. Custom image/file values are projected PublicAsset arrays when populated; an empty value may be null, and a field with no stored value may be omitted. Scalars retain their JSON types. Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
           },
           "cover": {
             "type": "object",
@@ -9617,7 +9650,7 @@
               "previewUrl"
             ],
             "additionalProperties": false,
-            "description": "Product media projection. id is FilePath.id, never AssetObject.id or ProductAsset.id. Download properties are omitted unless a current, resolvable product association is downloadable under products:read + products:download and role usable/editable/manage. An authorized unavailable original may return null. Non-image originals never serve as previews. Preview null means unavailable. For a finite key, stored third-party previews with unverifiable expiry return null. Keys without expiry retain eligible stored third-party previews; their lifetime is provider-controlled, without a service-issued TTL guarantee.",
+            "description": "Product media projection, including existing DAM associations. id is an internal FilePath ID or null, not a DAM asset ID. provider and externalMaterialId are not exposed. Product media projection. id is FilePath.id, never AssetObject.id or ProductAsset.id. Download properties are omitted unless a current, resolvable product association is downloadable under products:read + products:download and role usable/editable/manage. An authorized unavailable original may return null. Non-image originals never serve as previews. Preview null means unavailable. For a finite key, stored third-party previews with unverifiable expiry return null. Keys without expiry retain eligible stored third-party previews; their lifetime is provider-controlled, without a service-issued TTL guarantee.",
             "nullable": true
           },
           "images": {
@@ -9735,7 +9768,7 @@
           "templateFields": {
             "type": "object",
             "additionalProperties": {},
-            "description": "Map keyed by stable field ID from the pinned definition, not field key/name. Custom image/file values are projected PublicAsset arrays when populated; an empty value may be null, and a field with no stored value may be omitted. Scalars retain their JSON types."
+            "description": "Map keyed by stable field ID from the pinned definition, not field key/name. Custom image/file values are projected PublicAsset arrays when populated; an empty value may be null, and a field with no stored value may be omitted. Scalars retain their JSON types. Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
           },
           "cover": {
             "type": "object",
@@ -9800,7 +9833,7 @@
               "previewUrl"
             ],
             "additionalProperties": false,
-            "description": "Product media projection. id is FilePath.id, never AssetObject.id or ProductAsset.id. Download properties are omitted unless a current, resolvable product association is downloadable under products:read + products:download and role usable/editable/manage. An authorized unavailable original may return null. Non-image originals never serve as previews. Preview null means unavailable. For a finite key, stored third-party previews with unverifiable expiry return null. Keys without expiry retain eligible stored third-party previews; their lifetime is provider-controlled, without a service-issued TTL guarantee.",
+            "description": "Product media projection, including existing DAM associations. id is an internal FilePath ID or null, not a DAM asset ID. provider and externalMaterialId are not exposed. Product media projection. id is FilePath.id, never AssetObject.id or ProductAsset.id. Download properties are omitted unless a current, resolvable product association is downloadable under products:read + products:download and role usable/editable/manage. An authorized unavailable original may return null. Non-image originals never serve as previews. Preview null means unavailable. For a finite key, stored third-party previews with unverifiable expiry return null. Keys without expiry retain eligible stored third-party previews; their lifetime is provider-controlled, without a service-issued TTL guarantee.",
             "nullable": true
           },
           "images": {
@@ -10319,12 +10352,13 @@
                 }
               ]
             },
-            "description": "Map keyed by stable custom field ID from the resolved template version. Unknown/system IDs rejected. Types/options validated even for drafts. image/file values are arrays of FilePath IDs, not URL/object snapshots. Richtext documents may contain internal nulls."
+            "description": "Map keyed by stable custom field ID from the resolved template version. Unknown/system IDs rejected. Types/options validated even for drafts. image/file values accept explicit DAM references or legacy FilePath IDs. Richtext documents may contain internal nulls. Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
           },
           "coverAssetId": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
           },
           "imageAssetIds": {
             "type": "array",
@@ -10333,7 +10367,8 @@
               "minimum": 1,
               "maximum": 2147483647
             },
-            "maxItems": 100
+            "maxItems": 100,
+            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
           },
           "relatedAssetIds": {
             "type": "array",
@@ -10342,7 +10377,8 @@
               "minimum": 1,
               "maximum": 2147483647
             },
-            "maxItems": 100
+            "maxItems": 100,
+            "description": "Compatibility field: accepts internal file reference IDs (`id` from `listAssets` / `getAsset`), not DAM asset IDs, and does not implement the UI’s DAM association flow. Omit when editing ordinary product information. Supplying this field replaces all `related` relationships, including existing DAM associations, and clears legacy `linkedAssetIds`; `[]` clears the relationships. Positive integers up to 2147483647; at most 100 items."
           }
         },
         "additionalProperties": false,
@@ -10403,12 +10439,13 @@
                 }
               ]
             },
-            "description": "Shallow merge by stable custom field ID; omitted values remain unchanged. Unknown/system IDs rejected. Types/options validated even for drafts. image/file values are arrays of FilePath IDs, not URL/object snapshots. Richtext documents may contain internal nulls. PATCH validates against the pinned version, even if its live template was deleted."
+            "description": "Shallow merge by stable custom field ID; omitted values remain unchanged. Unknown/system IDs rejected. Types/options validated even for drafts. image/file values accept explicit DAM references or legacy FilePath IDs. Richtext documents may contain internal nulls. PATCH validates against the pinned version, even if its live template was deleted. Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
           },
           "coverAssetId": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
           },
           "imageAssetIds": {
             "type": "array",
@@ -10417,7 +10454,8 @@
               "minimum": 1,
               "maximum": 2147483647
             },
-            "maxItems": 100
+            "maxItems": 100,
+            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
           },
           "relatedAssetIds": {
             "type": "array",
@@ -10426,7 +10464,8 @@
               "minimum": 1,
               "maximum": 2147483647
             },
-            "maxItems": 100
+            "maxItems": 100,
+            "description": "Compatibility field: accepts internal file reference IDs (`id` from `listAssets` / `getAsset`), not DAM asset IDs, and does not implement the UI’s DAM association flow. Omit when editing ordinary product information. Supplying this field replaces all `related` relationships, including existing DAM associations, and clears legacy `linkedAssetIds`; `[]` clears the relationships. Positive integers up to 2147483647; at most 100 items."
           }
         },
         "additionalProperties": false,
@@ -12805,12 +12844,13 @@
                 }
               ]
             },
-            "description": "Map keyed by stable custom field ID from the resolved template version. Unknown/system IDs rejected. Types/options validated even for drafts. image/file values are arrays of FilePath IDs, not URL/object snapshots. Richtext documents may contain internal nulls."
+            "description": "Map keyed by stable custom field ID from the resolved template version. Unknown/system IDs rejected. Types/options validated even for drafts. image/file values accept explicit DAM references or legacy FilePath IDs. Richtext documents may contain internal nulls. Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
           },
           "coverAssetId": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
           },
           "imageAssetIds": {
             "type": "array",
@@ -12819,7 +12859,8 @@
               "minimum": 1,
               "maximum": 2147483647
             },
-            "maxItems": 100
+            "maxItems": 100,
+            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
           },
           "relatedAssetIds": {
             "type": "array",
@@ -12828,7 +12869,8 @@
               "minimum": 1,
               "maximum": 2147483647
             },
-            "maxItems": 100
+            "maxItems": 100,
+            "description": "Compatibility field: accepts internal file reference IDs (`id` from `listAssets` / `getAsset`), not DAM asset IDs, and does not implement the UI’s DAM association flow. Omit when editing ordinary product information. Supplying this field replaces all `related` relationships, including existing DAM associations, and clears legacy `linkedAssetIds`; `[]` clears the relationships. Positive integers up to 2147483647; at most 100 items."
           }
         },
         "additionalProperties": false,
@@ -12922,12 +12964,13 @@
                 }
               ]
             },
-            "description": "Shallow merge by stable custom field ID; omitted values remain unchanged. Unknown/system IDs rejected. Types/options validated even for drafts. image/file values are arrays of FilePath IDs, not URL/object snapshots. Richtext documents may contain internal nulls. PATCH validates against the pinned version, even if its live template was deleted."
+            "description": "Shallow merge by stable custom field ID; omitted values remain unchanged. Unknown/system IDs rejected. Types/options validated even for drafts. image/file values accept explicit DAM references or legacy FilePath IDs. Richtext documents may contain internal nulls. PATCH validates against the pinned version, even if its live template was deleted. Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
           },
           "coverAssetId": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
           },
           "imageAssetIds": {
             "type": "array",
@@ -12936,7 +12979,8 @@
               "minimum": 1,
               "maximum": 2147483647
             },
-            "maxItems": 100
+            "maxItems": 100,
+            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
           },
           "relatedAssetIds": {
             "type": "array",
@@ -12945,7 +12989,8 @@
               "minimum": 1,
               "maximum": 2147483647
             },
-            "maxItems": 100
+            "maxItems": 100,
+            "description": "Compatibility field: accepts internal file reference IDs (`id` from `listAssets` / `getAsset`), not DAM asset IDs, and does not implement the UI’s DAM association flow. Omit when editing ordinary product information. Supplying this field replaces all `related` relationships, including existing DAM associations, and clears legacy `linkedAssetIds`; `[]` clears the relationships. Positive integers up to 2147483647; at most 100 items."
           },
           "id": {
             "type": "integer",
@@ -13068,7 +13113,7 @@
           },
           "search": {
             "type": "string",
-            "description": "Trimmed case-insensitive substring matching library asset name."
+            "description": "Trimmed case-insensitive substring matching internal media file reference name."
           },
           "mimeType": {
             "type": "string",
@@ -13076,7 +13121,7 @@
           }
         },
         "additionalProperties": false,
-        "title": "Find existing library assets",
+        "title": "List available media file references",
         "required": [
           "service"
         ]
@@ -13098,7 +13143,7 @@
           }
         },
         "additionalProperties": false,
-        "title": "Read an existing library asset",
+        "title": "Get a media file reference",
         "required": [
           "service",
           "id"
@@ -13401,6 +13446,38 @@
           }
         },
         "description": "Select exactly one service. All business parameters are flat JSON body properties alongside service. ID types, required fields and defaults depend on the selected service."
+      },
+      "DamAssetReference": {
+        "type": "object",
+        "required": [
+          "damAssetId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "damAssetId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "DAM asset ID from assets-by-ids or upload-assets, never a FilePath ID."
+          }
+        }
+      },
+      "CustomMediaInput": {
+        "type": "array",
+        "maxItems": 100,
+        "items": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            {
+              "$ref": "#/components/schemas/DamAssetReference"
+            }
+          ]
+        },
+        "description": "Custom image/file input. Explicit DAM references or legacy internal file IDs; [] clears."
       }
     },
     "responses": {

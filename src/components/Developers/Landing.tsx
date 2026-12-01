@@ -143,25 +143,22 @@ export function DeveloperLanding({ lng }: { lng: string }) {
               </Link>
             ))}
           </div>
-          {/* 商品库只在国内提供 */}
-          {region === 'cn' && (
-            <div className="dev-example-note">
-              <Layers size={16} />
-              <span>
-                {text(
-                  localizeDeveloperText(
-                    '商品库 API：管理商品、类目与模板，读取素材并同步商品数据。',
-                    lng,
-                  ),
-                  'Product Library API: manage products, categories and templates, read media and synchronize product data.',
-                )}{' '}
-                <Link className="dev-text-link" href={`${base}/product-library`}>
-                  {text(localizeDeveloperText('查看 API 文档', lng), 'View API documentation')}
-                  <ArrowUpRight size={14} />
-                </Link>
-              </span>
-            </div>
-          )}
+          <div className="dev-example-note">
+            <Layers size={16} />
+            <span>
+              {text(
+                localizeDeveloperText(
+                  '商品库 API：管理商品、类目与模板，同步商品信息及已关联素材的展示信息。',
+                  lng,
+                ),
+                'Product Library API: manage products, categories and templates, synchronize product data and read media from existing associations.',
+              )}{' '}
+              <Link className="dev-text-link" href={`${base}/product-library`}>
+                {text(localizeDeveloperText('查看 API 文档', lng), 'View API documentation')}
+                <ArrowUpRight size={14} />
+              </Link>
+            </span>
+          </div>
         </section>
         <section id="architecture" className="dev-landing-section">
           <div className="dev-section-heading">

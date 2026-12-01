@@ -1,10 +1,9 @@
 import { MetadataRoute } from 'next'
-import getServerSideURL from '@/utilities/getServerSideURL'
-
-import { languages, enLng } from './i18n/settings'
 import { getBlogArticles } from '@/data/blog'
 import { developerNavigation } from '@/data/developers'
-import { isDeveloperPageAvailable } from '@/data/developers/region'
+import getServerSideURL from '@/utilities/getServerSideURL'
+
+import { enLng, languages } from './i18n/settings'
 
 export const dynamic = 'force-dynamic'
 
@@ -67,11 +66,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     sitemap.push(...generateLangUrls())
 
     // Public developer documentation
-    developerNavigation
-      .filter(({ slug }) => isDeveloperPageAvailable(slug))
-      .forEach(({ slug }) => {
-        sitemap.push(...generateLangUrls(`/developers/${slug}`))
-      })
+    developerNavigation.forEach(({ slug }) => {
+      sitemap.push(...generateLangUrls(`/developers/${slug}`))
+    })
 
     // Add feature pages
     featurePages.forEach((path) => {

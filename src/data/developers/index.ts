@@ -2,7 +2,7 @@ import { localizeDeveloperText } from './localize'
 import englishPages from './pages.en.json'
 import pages from './pages.json'
 import traditionalPages from './pages.tw.json'
-import { getDeveloperRegion, isDeveloperPageAvailable, regionalizeDeveloperBlocks } from './region'
+import { getDeveloperRegion, regionalizeDeveloperBlocks } from './region'
 
 export const developerPages = pages
 export const developerGroups = [
@@ -28,29 +28,30 @@ export const developerNavigation = [
     en,
     group,
     description,
-    search: `${headings.map((heading) => heading.title).join(' ')} ${markdown}`.replace(/\s+/g, ' '),
+    search: `${headings.map((heading) => heading.title).join(' ')} ${markdown}`.replace(
+      /\s+/g,
+      ' ',
+    ),
   })),
 ]
 
-/** 按部署区域过滤：去掉只在国内提供的页面，以及正文里只属于另一区域的片段和对应目录标题 */
+/** 按部署区域过滤：去掉正文里只属于另一区域的片段和对应目录标题 */
 function regionalizePages<
   T extends { slug: string; markdown: string; headings: { title: string }[] },
 >(list: T[]) {
   const region = getDeveloperRegion()
-  return list
-    .filter((page) => isDeveloperPageAvailable(page.slug, region))
-    .map((page) => {
-      const { markdown, removed } = regionalizeDeveloperBlocks(page.markdown, region)
-      if (markdown === page.markdown) return page
-      const removedTitles = new Set(
-        Array.from(removed.matchAll(/^#{2,4}\s+(.+)$/gm), (match) => match[1].trim()),
-      )
-      return {
-        ...page,
-        markdown,
-        headings: page.headings.filter((heading) => !removedTitles.has(heading.title)),
-      }
-    })
+  return list.map((page) => {
+    const { markdown, removed } = regionalizeDeveloperBlocks(page.markdown, region)
+    if (markdown === page.markdown) return page
+    const removedTitles = new Set(
+      Array.from(removed.matchAll(/^#{2,4}\s+(.+)$/gm), (match) => match[1].trim()),
+    )
+    return {
+      ...page,
+      markdown,
+      headings: page.headings.filter((heading) => !removedTitles.has(heading.title)),
+    }
+  })
 }
 
 export const getDeveloperPages = (lng: string) =>
@@ -66,7 +67,10 @@ export function getDeveloperNavigation(lng: string) {
           en,
           group,
           description,
-          search: `${headings.map((heading) => heading.title).join(' ')} ${markdown}`.replace(/\s+/g, ' '),
+          search: `${headings.map((heading) => heading.title).join(' ')} ${markdown}`.replace(
+            /\s+/g,
+            ' ',
+          ),
         }),
       ),
     ]
@@ -80,7 +84,10 @@ export function getDeveloperNavigation(lng: string) {
           en,
           group,
           description,
-          search: `${headings.map((heading) => heading.title).join(' ')} ${markdown}`.replace(/\s+/g, ' '),
+          search: `${headings.map((heading) => heading.title).join(' ')} ${markdown}`.replace(
+            /\s+/g,
+            ' ',
+          ),
         }),
       ),
     ]
@@ -98,7 +105,10 @@ export function getDeveloperNavigation(lng: string) {
         en,
         group,
         description,
-        search: `${headings.map((heading) => heading.title).join(' ')} ${markdown}`.replace(/\s+/g, ' '),
+        search: `${headings.map((heading) => heading.title).join(' ')} ${markdown}`.replace(
+          /\s+/g,
+          ' ',
+        ),
       }),
     ),
   ]

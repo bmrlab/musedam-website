@@ -1,5 +1,5 @@
 import { localizeDeveloperText } from '@/data/developers/localize'
-import { type DeveloperRegion, developerEndpoints } from '@/data/developers/region'
+import { developerEndpoints, type DeveloperRegion } from '@/data/developers/region'
 
 export function RegionEndpoints({
   english = false,
@@ -16,9 +16,8 @@ export function RegionEndpoints({
   const mcp = kind === 'mcp'
   const productLibrary = kind === 'product-library'
   const endpoints = developerEndpoints(region)
-  // 商品库只在国内提供，固定使用国内地址
   const url = productLibrary
-    ? 'https://open.musedam.cc/api/muse/product-api'
+    ? `${endpoints.openApi}/api/muse/product-api`
     : mcp
       ? endpoints.mcp
       : `${endpoints.openApi}/api/${kind === 'apps' ? 'apps' : 'muse'}`

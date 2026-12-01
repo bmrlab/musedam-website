@@ -1,5 +1,7 @@
 ## 快速接入
 
+**业务模型与接口边界**：商品库管理商品、品牌、分类和信息模板；“关联素材”指商品与 DAM 素材库中素材的关联关系，不存在独立的“商品库素材”业务对象。界面从素材库选择素材，并保存来源（`provider`）与素材标识（`externalMaterialId`）。自定义图片/文件字段可使用下文的 `damAssetId` 引用素材库素材；不要把 `relatedAssetIds` 当作 DAM 素材 ID 列表。下文保留的 `listAssets` / `getAsset` 是现有实现的媒体文件引用查询接口，不是素材库搜索接口。
+
 商品库全部 28 个操作统一使用 POST `https://open.musedam.cc/api/muse/product-api`。通过 `service` 指定下文的操作标识，所有业务参数放在扁平 JSON 请求体中。
 
 1. 获取 MuseDAM API Key。
@@ -14,7 +16,7 @@
 | --- | --- |
 | `view_only` | 查看已发布商品，以及读取品牌、分类和信息模板。 |
 | `usable` | 查看和分享已发布商品，获取商品媒体的签名下载链接（`downloadUrl`）。 |
-| `editable` | 创建和编辑商品、访问草稿、发布及删除商品，以及查询商品库素材（`listAssets` / `getAsset`）。 |
+| `editable` | 创建和编辑商品、访问草稿、发布及删除商品，以及查询媒体文件引用（`listAssets` / `getAsset`）。 |
 | `manage` | 管理全部资源，包括品牌、分类、信息模板、团队分享记录及下载记录。 |
 
 每个角色包含上一级角色的权限。后续示例中的资源 ID 需替换为实际值。
@@ -97,8 +99,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | --- | --- |
 | 数值型资源 ID | 正整数，最大 `2147483647`。 |
 | 模板、分组、字段、版本 ID | 字符串，原样保存，请勿假定为 UUID 格式。 |
-| 素材 ID | 使用素材查询接口（`listAssets` / `getAsset`）返回的 `id`，用于商品封面、图片、关联素材及自定义图片/文件字段。 |
-| 分类 `iconAssetId` | 当前商品库中已有的分类图标资源 ID（不同于素材查询返回的 `id`；可从已有分类详情的 `iconAssetId` 获取复用）。 |
+| 文件引用 ID | `listAssets` / `getAsset` 返回内部文件引用 ID，不是 DAM 素材 ID。 |
+| 分类 `iconAssetId` | 当前商品库中已有的分类图标资源 ID（不同于文件引用查询返回的 `id`；可从已有分类详情的 `iconAssetId` 获取复用）。 |
 | `size` | 十进制字节数字符串或 `null`，避免大文件精度丢失。 |
 | 日期时间 | RFC 3339 字符串或 `null`；同步游标时间戳需保留完整 6 位小数。 |
 | 商品 SKU | 字段名为 `spu`。 |
@@ -610,7 +612,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | sortOrder | Integer | 否 | 同级插入索引，不得大于目标位置的同级节点数。省略时：创建/移动时追加到末尾，父节点不变时保持原位置。最小值：0；最大值：5,000 |
 | description | String | 否 | 分类说明 |
 | iconEmoji | String | 否 | 分类表情图标，最长 16 个字符。 |
-| iconAssetId | Integer | 否 | 当前商品库中已有的分类图标资源 ID（不同于素材查询返回的 Asset ID；如需复用已有分类图标，可从分类详情的 `iconAssetId` 获取）。正整数 ID（最大 2147483647）。 |
+| iconAssetId | Integer | 否 | 当前商品库中已有的分类图标资源 ID（不同于文件引用查询返回的 Asset ID；如需复用已有分类图标，可从分类详情的 `iconAssetId` 获取）。正整数 ID（最大 2147483647）。 |
 | isEnabled | Boolean | 否 | 是否启用，默认为 `true`。 |
 
 **响应参数**： `200`，`result.data`：Category。 [字段说明](#fields-Category)
@@ -750,7 +752,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | sortOrder | Integer | 否 | 同级插入索引，不得大于目标位置的同级节点数。省略时：创建/移动时追加到末尾，父节点不变时保持原位置。最小值：0；最大值：5,000 |
 | description | String | 否 | 分类说明 |
 | iconEmoji | String | 否 | 分类表情图标，最长 16 个字符。 |
-| iconAssetId | Integer | 否 | 当前商品库中已有的分类图标资源 ID（不同于素材查询返回的 Asset ID；如需复用已有分类图标，可从分类详情的 `iconAssetId` 获取）。正整数 ID（最大 2147483647）。 |
+| iconAssetId | Integer | 否 | 当前商品库中已有的分类图标资源 ID（不同于文件引用查询返回的 Asset ID；如需复用已有分类图标，可从分类详情的 `iconAssetId` 获取）。正整数 ID（最大 2147483647）。 |
 | isEnabled | Boolean | 否 | 是否启用 |
 
 **响应参数**： `200`，`result.data`：Category。 [字段说明](#fields-Category)
@@ -1560,6 +1562,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 ## 商品
 
 <details id="template-pins-and-field-values">
+
+自定义 `image` / `file` 字段现在支持显式素材库引用：`[{"damAssetId":435627}]`。原有数字数组继续表示内部文件引用 ID，两种 ID 不会自动互换。服务端使用调用者在素材库中的权限查询素材，并按固定模板版本校验类型、大小和数量；不可访问或不存在的素材不会写入。`relatedAssetIds` 仍是兼容字段，不适用于这种素材库关联写法。
 <summary>模板版本与自定义字段</summary>
 
 商品创建时保存模板版本。读取 `templateDefinition` 解释 `templateFields`；后续模板变更或删除不影响这个版本，`updateProduct` 不能更换模板。`templateFields` 以固定版本中的自定义字段 `id` 为键（不支持传入系统字段 ID 或字段 `key`），更新时浅合并；省略的字段保持不变。
@@ -1577,12 +1581,29 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | `dateRange` | 恰好两个上述有效日期字符串组成的数组 `[start, end]`，须满足 `start <= end`；不接受对象或 `[]` 清空。 |
 | `select`、`radio` | 单个字符串，必须匹配字段 `config.options` 中的选项 `value`；不承诺空字符串清空。 |
 | `checkbox` | 选项 `value` 字符串数组，每项须存在于字段配置的 `options` 中（传 `[]` 清空） |
-| `image`、`file` | 素材查询接口返回的素材 `id` 数组（传 `[]` 清空） |
+| `image`、`file` | 数组元素可以是 `{ "damAssetId": 435627 }`（素材库 ID）或数字（兼容内部文件引用 ID）；传 `[]` 清空。不要直接用 `[435627]` 表示素材库 ID。 |
 | `richtext` | `html` 模式为原样保存的字符串（不裁剪空白）；`delta` 模式为 `{ "ops": [...] }`，`ops` 是对象数组，内部可包含 `null`。 |
 
 所有自定义字段的输入值均不接受根值 `null`；省略字段可保留原值。
 
-草稿可缺少必填字段值，但已提交字段仍须满足上述类型与选项校验；发布商品或编辑已发布商品时会校验全部必填字段。单次写入请求中，封面、商品图片、关联素材及自定义媒体字段引用的素材总数最多 100 个，且仅接受当前商品库中已有的有效素材 `id`。媒体数组字段省略时保留原值，传 `[]` 清空；传入 `imageAssetIds` 但未传 `coverAssetId` 时，第一张图片会自动设为封面。
+草稿可缺少必填字段值，但已提交字段仍须满足上述类型与选项校验；发布校验会检查全部必填字段。单次写入请求中，封面、商品图片、关联素材及自定义媒体字段引用的素材总数最多 100 个，支持显式 `damAssetId` 及兼容的内部文件引用 ID。媒体数组字段省略时保留原值，传 `[]` 清空；传入 `imageAssetIds` 但未传 `coverAssetId` 时，第一张图片会自动设为封面。
+
+**将素材库 PDF 填入商品文件字段**
+
+先用 `getProduct` 获取商品的固定模板定义，确认目标字段 `id` 及 `type: "file"`。以下 `PDF_FIELD_ID` 需替换为实际字段 ID。此请求适用于可编辑草稿；已发布或审批中的商品仍受既有审批规则约束。无需先调用 `getAsset`，也无需将 PDF 再上传到其他库。
+
+```bash
+curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
+  --header "Authorization: Bearer ${MUSEDAM_API_KEY}" \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "service": "updateProduct",
+    "id": 35,
+    "templateFields": {
+      "PDF_FIELD_ID": [{"damAssetId": 435627}]
+    }
+  }'
+```
 
 </details>
 
@@ -1621,12 +1642,14 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 所有服务签发链接还受 API Key 的到期时间限制。链接过期后请重新获取商品数据，不要将签名 URL 当作素材 ID 保存。
 
-- 非图片素材只返回派生预览，原始 PDF、压缩包和文档不会作为预览回退。素材查询接口（`listAssets` / `getAsset`）和模板配置中的媒体仅返回预览链接。
+- 非图片素材只返回派生预览，原始 PDF、压缩包和文档不会作为预览回退。媒体文件引用查询接口（`listAssets` / `getAsset`）和模板配置中的媒体仅返回预览链接。
 - 当前角色无下载权限（如 `view_only`）或关联无法解析时，响应会省略 `downloadUrl` 和 `downloadUrlExpiresAt`；具备下载权限但原文件不可用时，这些字段值为 `null`。
 - 已存储的外部 DAM 缩略图或预览，仅对未设置过期时间的 API Key 返回（并排除已知原文件 URL），其有效期由外部存储服务控制。若 API Key 设置了到期时间，过期时间无法验证的外部预览会返回 `null`。
 - 签名失败时不会返回原始存储地址。
 
 </details>
+
+上表时长适用于本服务签发的链接；素材库返回的第三方链接按源服务的实际到期时间处理。素材库引用会在读取时重新核验调用者权限并获取链接。第三方链接无法确认过期时间，或链接有效期超过 API Key 到期时间时，返回 `null`；不会用 PDF 原文件地址充当预览。
 
 <details id="product-media-fields">
 <summary>封面、图片和关联素材返回字段</summary>
@@ -1635,7 +1658,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `id` | 整数或 null | 素材 ID（与 `listAssets` / `getAsset` 返回的 `id` 一致） |
+| `id` | 整数或 null | 内部文件引用 ID，可为 null；不是 DAM 素材 ID。纯 DAM 关联没有内部文件记录时仍可返回媒体信息，此时 `id` 为 null。当前响应不暴露 `provider` / `externalMaterialId`，不能据此还原 DAM 关联标识。 |
+| `damAssetId` | Integer | 素材库 ID；素材库引用的自定义媒体返回此字段，可用 `{ "damAssetId": value }` 写回。内部文件引用不返回。 |
 | `name`、`mimeType` | 字符串或 null | 文件名、MIME 类型 |
 | `size` | 字符串或 null | 十进制字节数字符串（如 `"2048"`），非 JSON 数字 |
 | `width`、`height`、`duration` | 数字或 null | 媒体宽高尺寸和时长 |
@@ -1667,7 +1691,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | templateFields | Object | 以固定模板版本中的字段 ID 为键的自定义字段值，详见[模板版本与自定义字段](#template-pins-and-field-values)。 |
 | cover | Object | 商品封面，可为 null。嵌套字段：[封面媒体字段](#product-media-fields) |
 | images | List&lt;PublicAsset&gt; | 商品图片。嵌套字段：[媒体字段](#product-media-fields) |
-| relatedAssets | List&lt;PublicAsset&gt; | 相关素材。嵌套字段：[媒体字段](#product-media-fields) |
+| relatedAssets | List&lt;PublicAsset&gt; | 商品关系中的媒体信息，包括已有 DAM 关联；响应对象不能作为 DAM 关联写入标识。嵌套字段：[媒体字段](#product-media-fields) |
 
 </details>
 
@@ -1897,7 +1921,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **请求方式**： POST
 
-**接口描述**：创建草稿商品（如需发布，请在创建后调用 `setProductStatus`）。创建时会解析并固定一个信息模板版本；自定义字段依据该不可变版本定义进行校验。可关联当前商品库中已有的素材 ID（通过 `listAssets` / `getAsset` 获取）；本接口不支持直接上传文件。
+**接口描述**：创建草稿商品（如需发布，请在创建后调用 `setProductStatus`）。创建时会解析并固定一个信息模板版本；自定义字段依据该不可变版本定义进行校验。自定义图片/文件字段可引用素材库 ID（`{"damAssetId":435627}`），并兼容内部文件引用 ID；本接口不支持直接上传文件。
 
 所需角色：editable 或 manage。
 
@@ -1917,10 +1941,10 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | categoryId | Integer | 否 | 分类 ID，正整数（最大 2147483647）。 |
 | ownerUserId | Integer | 否 | 所有者用户 ID，正整数（最大 2147483647）。 |
 | templateId | String | 否 | 模板 ID，最短 1 个字符；最长 128 个字符。 |
-| templateFields | Object | 否 | 以所解析模板版本中的自定义字段 `id` 为键的字段值对象（详见[模板版本与自定义字段](#template-pins-and-field-values)）。未知或系统字段 ID 会被拒绝；即使是草稿也会校验字段类型与选项规则。`image`/`file` 字段的值为素材 `id` 数组。 |
-| coverAssetId | Integer | 否 | 封面素材 ID，正整数（最大 2147483647）。 |
-| imageAssetIds | List&lt;Integer&gt; | 否 | 商品图片素材 ID 列表。每个元素为正整数 ID（最大 2147483647）；最多 100 项 |
-| relatedAssetIds | List&lt;Integer&gt; | 否 | 关联素材 ID 列表。每个元素为正整数 ID（最大 2147483647）；最多 100 项 |
+| templateFields | Object | 否 | 以所解析模板版本中的自定义字段 `id` 为键的字段值对象（详见[模板版本与自定义字段](#template-pins-and-field-values)）。未知或系统字段 ID 会被拒绝；即使是草稿也会校验字段类型与选项规则。`image`/`file` 字段使用素材库引用对象 `{"damAssetId":435627}` 或兼容的内部文件引用 ID 数组。 |
+| coverAssetId | Integer | 否 | 内部文件引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整数，最大 2147483647；imageAssetIds 最多 100 项。 |
+| imageAssetIds | List&lt;Integer&gt; | 否 | 内部文件引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整数，最大 2147483647；imageAssetIds 最多 100 项。 |
+| relatedAssetIds | List&lt;Integer&gt; | 否 | 兼容字段：现有实现接收内部文件引用 ID（`listAssets` / `getAsset` 返回的 `id`），并不接收 DAM 素材 ID，也不能实现界面的素材库关联。更新普通商品信息时请省略此字段；传值会替换全部 `related` 关系（包括已有 DAM 关联），并清空旧的 `linkedAssetIds`；`[]` 清空。正整数，最大 2147483647，最多 100 项。 |
 
 **响应参数**： `200`，`result.data`：ProductDetail。 [字段说明](#fields-ProductDetail)
 
@@ -2381,13 +2405,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **请求方式**： POST
 
-**接口描述**：更新商品基础字段、合并自定义字段（`templateFields`）或替换所提交的媒体列表。校验使用商品创建时固定的模板版本定义（即使原模板已被修改或删除）。已发布商品更新后仍保持已发布状态，且必须以原子方式通过发布状态的完整校验。本接口不支持切换商品状态或更换模板。
+**接口描述**：更新商品基础字段、合并自定义字段（`templateFields`）或替换所提交的媒体列表。校验使用商品创建时固定的模板版本定义（即使原模板已被修改或删除）。当前仅支持编辑草稿；已发布商品或审批中的商品返回 `approval_required`，需先通过商品库既有审批流程处理。本接口不支持切换商品状态或更换模板。
 
 所需角色：editable 或 manage。
 
 **请求参数**：
 
-以下业务字段与 `service` 同级，直接放入 JSON 请求体，不要使用 `params` 或 `data` 包装。省略的字段保持不变；支持清空的字段可传空字符串 `""` 或空数组 `[]`。`templateFields` 采用按字段 ID 浅合并；媒体数组（`imageAssetIds`、`relatedAssetIds`）会替换对应槽位。若提供 `imageAssetIds` 但未提供 `coverAssetId`，则第一张图片自动成为封面。已发布商品更新后保持已发布状态，且须通过对最终状态的完整校验。`templateId`、`templateVersionId` 和 `status` 会被拒绝（切换状态请调用 `setProductStatus`）。
+以下业务字段与 `service` 同级，直接放入 JSON 请求体，不要使用 `params` 或 `data` 包装。省略的字段保持不变；支持清空的字段可传空字符串 `""` 或空数组 `[]`。`templateFields` 采用按字段 ID 浅合并；媒体数组（`imageAssetIds`、`relatedAssetIds`）会替换对应槽位。若提供 `imageAssetIds` 但未提供 `coverAssetId`，则第一张图片自动成为封面。已发布或审批中的商品不能直接通过此接口更新。`templateId`、`templateVersionId` 和 `status` 会被拒绝（切换状态请调用 `setProductStatus`）。
 
 不接受未定义字段；除 `service` 和 `id` 外，至少需传入一个待更新字段。
 
@@ -2401,10 +2425,10 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | brandId | Integer | 否 | 品牌 ID，正整数（最大 2147483647）。 |
 | categoryId | Integer | 否 | 分类 ID，正整数（最大 2147483647）。 |
 | ownerUserId | Integer | 否 | 所有者用户 ID，正整数（最大 2147483647）。 |
-| templateFields | Object | 否 | 按固定模板版本中的自定义字段 `id` 浅合并；省略的字段保持不变（详见[模板版本与自定义字段](#template-pins-and-field-values)）。未知或系统字段 ID 会被拒绝；即使是草稿也会校验字段类型与选项规则。`image`/`file` 字段的值为素材 `id` 数组。依据商品固定的模板版本进行校验，即使原模板已被删除。 |
-| coverAssetId | Integer | 否 | 封面素材 ID，正整数（最大 2147483647）。 |
-| imageAssetIds | List&lt;Integer&gt; | 否 | 商品图片素材 ID 列表。每个元素为正整数 ID（最大 2147483647）；最多 100 项 |
-| relatedAssetIds | List&lt;Integer&gt; | 否 | 关联素材 ID 列表。每个元素为正整数 ID（最大 2147483647）；最多 100 项 |
+| templateFields | Object | 否 | 按固定模板版本中的自定义字段 `id` 浅合并；省略的字段保持不变（详见[模板版本与自定义字段](#template-pins-and-field-values)）。未知或系统字段 ID 会被拒绝；即使是草稿也会校验字段类型与选项规则。`image`/`file` 字段使用素材库引用对象 `{"damAssetId":435627}` 或兼容的内部文件引用 ID 数组。依据商品固定的模板版本进行校验，即使原模板已被删除。 |
+| coverAssetId | Integer | 否 | 内部文件引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整数，最大 2147483647；imageAssetIds 最多 100 项。 |
+| imageAssetIds | List&lt;Integer&gt; | 否 | 内部文件引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整数，最大 2147483647；imageAssetIds 最多 100 项。 |
+| relatedAssetIds | List&lt;Integer&gt; | 否 | 兼容字段：现有实现接收内部文件引用 ID（`listAssets` / `getAsset` 返回的 `id`），并不接收 DAM 素材 ID，也不能实现界面的素材库关联。更新普通商品信息时请省略此字段；传值会替换全部 `related` 关系（包括已有 DAM 关联），并清空旧的 `linkedAssetIds`；`[]` 清空。正整数，最大 2147483647，最多 100 项。 |
 
 **响应参数**： `200`，`result.data`：ProductDetail。 [字段说明](#fields-ProductDetail)
 
@@ -2830,7 +2854,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-## 素材
+## 媒体文件引用（兼容接口）
+
+本节保留现有服务的媒体文件引用查询契约。`LibraryAsset` 是历史响应类型名，`id` 是内部文件记录（`FilePath`）ID，不是商品 ID，也不是 DAM 素材库的素材 ID。这些记录用于解析商品图片和文件展示，不构成独立的素材业务模块。需要检索 DAM 素材时请使用[素材检索](./search)，需要查询商品时使用 `listProducts` / `getProduct`。
 
 <details id="fields-LibraryAsset">
 <summary>LibraryAsset 返回字段</summary>
@@ -2848,13 +2874,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 查找现有素材库素材
+### 查询可引用的媒体文件
 
 **接口路径**： https://open.musedam.cc/api/muse/product-api
 
 **请求方式**： POST
 
-**接口描述**：列出当前 API Key 所属商品库中有效的非文件夹素材（按 `id` 升序排列）。仅返回预览地址（`previewUrl`），不返回原始文件下载链接。返回的素材 `id` 仅用于商品主图（`imageAssetIds` / `coverAssetId`）、关联素材（`relatedAssetIds`）及自定义图片/文件字段；分类图标使用独立资源 ID，品牌没有 `iconAssetId` 字段。本接口仅查询已有素材，不支持直接上传文件。
+**接口描述**：列出当前 API Key 可访问的有效非文件夹内部文件引用（不检索 DAM 素材，也不查询商品）（按 `id` 升序排列）。仅返回预览地址（`previewUrl`），不返回原始文件下载链接。返回的 `id` 是内部文件引用，可用于现有图片/文件字段写入；`relatedAssetIds` 仅为兼容字段，不建立 DAM 素材关联；分类图标使用独立资源 ID，品牌没有 `iconAssetId` 字段。本接口仅查询已有内部文件引用，不支持直接上传文件。
 
 所需角色：editable 或 manage。
 
@@ -2867,7 +2893,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | service | String | 是 | 服务标识，固定为 `listAssets`。 |
 | page | Integer | 否 | 页码，正整数，默认 1 |
 | pageSize | Integer | 否 | 每页条数，正整数，默认 20，上限 100。 |
-| search | String | 否 | 去除首尾空白、不区分大小写的子串匹配：匹配素材库素材 `name`。 |
+| search | String | 否 | 去除首尾空白、不区分大小写的子串匹配：匹配文件记录 `name`。 |
 | mimeType | String | 否 | 去除首尾空白、不区分大小写的 MIME 前缀，例如 image/ 或 application/pdf。 |
 
 **响应参数**： `200`，`result.data`：List&lt;LibraryAsset&gt;。 [字段说明](#fields-LibraryAsset) 分页字段见[请求与响应](#wire-format-and-identifiers)。
@@ -2922,13 +2948,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 获取现有素材库素材详情
+### 获取媒体文件引用详情
 
 **接口路径**： https://open.musedam.cc/api/muse/product-api
 
 **请求方式**： POST
 
-**接口描述**：返回当前商品库中指定有效素材的预览及媒体元数据（不含原始文件下载链接）。
+**接口描述**：返回指定有效内部文件引用的预览及媒体元数据（不含原始文件下载链接）。
 
 所需角色：editable 或 manage。
 
