@@ -1590,7 +1590,7 @@ Drafts may omit required values, but supplied and merged fields must meet type a
 
 **Attach a DAM PDF to a product file field**
 
-Use `getProduct` to obtain the pinned field definition and confirm its `id` and `type: "file"`. Replace `PDF_FIELD_ID` below with the actual field ID. This request edits a draft; existing approval restrictions still apply to published or pending-approval products. No `getAsset` lookup or additional PDF upload is needed.
+Use `getProduct` to obtain the pinned field definition and confirm its `id` and `type: "file"`. Replace `PDF_FIELD_ID` below with the actual field ID. Published product edits also require the publication grant and complete resulting-state validation. No `getAsset` lookup or additional PDF upload is needed.
 
 ```bash
 curl --request POST 'https://open.musedam.cc/api/muse/product-api' \

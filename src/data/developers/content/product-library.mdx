@@ -1590,7 +1590,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **将素材库 PDF 填入商品文件字段**
 
-先用 `getProduct` 获取商品的固定模板定义，确认目标字段 `id` 及 `type: "file"`。以下 `PDF_FIELD_ID` 需替换为实际字段 ID。此请求适用于可编辑草稿；已发布或审批中的商品仍受既有审批规则约束。无需先调用 `getAsset`，也无需将 PDF 再上传到其他库。
+先用 `getProduct` 获取商品的固定模板定义，确认目标字段 `id` 及 `type: "file"`。以下 `PDF_FIELD_ID` 需替换为实际字段 ID。编辑已发布商品还需具备发布权限，并通过完整校验。无需先调用 `getAsset`，也无需将 PDF 再上传到其他库。
 
 ```bash
 curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
@@ -2405,13 +2405,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **请求方式**： POST
 
-**接口描述**：更新商品基础字段、合并自定义字段（`templateFields`）或替换所提交的媒体列表。校验使用商品创建时固定的模板版本定义（即使原模板已被修改或删除）。当前仅支持编辑草稿；已发布商品或审批中的商品返回 `approval_required`，需先通过商品库既有审批流程处理。本接口不支持切换商品状态或更换模板。
+**接口描述**：更新商品基础字段、合并自定义字段（`templateFields`）或替换所提交的媒体列表。校验使用商品创建时固定的模板版本定义（即使原模板已被修改或删除）。已发布商品更新后仍保持已发布状态，并需通过完整校验。本接口不支持切换商品状态或更换模板。
 
 所需角色：editable 或 manage。
 
 **请求参数**：
 
-以下业务字段与 `service` 同级，直接放入 JSON 请求体，不要使用 `params` 或 `data` 包装。省略的字段保持不变；支持清空的字段可传空字符串 `""` 或空数组 `[]`。`templateFields` 采用按字段 ID 浅合并；媒体数组（`imageAssetIds`、`relatedAssetIds`）会替换对应槽位。若提供 `imageAssetIds` 但未提供 `coverAssetId`，则第一张图片自动成为封面。已发布或审批中的商品不能直接通过此接口更新。`templateId`、`templateVersionId` 和 `status` 会被拒绝（切换状态请调用 `setProductStatus`）。
+以下业务字段与 `service` 同级，直接放入 JSON 请求体，不要使用 `params` 或 `data` 包装。省略的字段保持不变；支持清空的字段可传空字符串 `""` 或空数组 `[]`。`templateFields` 采用按字段 ID 浅合并；媒体数组（`imageAssetIds`、`relatedAssetIds`）会替换对应槽位。若提供 `imageAssetIds` 但未提供 `coverAssetId`，则第一张图片自动成为封面。已发布商品更新还需具备发布权限，并通过完整校验。`templateId`、`templateVersionId` 和 `status` 会被拒绝（切换状态请调用 `setProductStatus`）。
 
 不接受未定义字段；除 `service` 和 `id` 外，至少需传入一个待更新字段。
 

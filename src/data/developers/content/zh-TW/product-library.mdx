@@ -1590,7 +1590,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **將素材庫 PDF 填入商品檔案欄位**
 
-先以 `getProduct` 取得固定模板定義，確認欄位 `id` 與 `type: "file"`。請將 `PDF_FIELD_ID` 換成實際欄位 ID。請求適用於可編輯草稿；已發佈或審批中的商品仍受既有審批規則限制。無需先呼叫 `getAsset` 或再次上傳 PDF。
+先以 `getProduct` 取得固定模板定義，確認欄位 `id` 與 `type: "file"`。請將 `PDF_FIELD_ID` 換成實際欄位 ID。編輯已發佈商品還需具備發佈權限，並通過完整校驗。無需先呼叫 `getAsset` 或再次上傳 PDF。
 
 ```bash
 curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
