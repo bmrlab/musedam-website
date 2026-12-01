@@ -276,7 +276,7 @@ curl --location --request POST 'https://open.musedam.cc/api/muse/org-whitelist-q
 仅管理员类型 API Key 可调用，权限不足时返回 `50083`。
 
 
-**请求方式**：GET
+**请求方式**：POST
 
 **接口描述**：获取当前团队下某个父部门的直接子部门列表；parentId=0 表示根部门。
 
@@ -291,15 +291,19 @@ curl --location --request POST 'https://open.musedam.cc/api/muse/org-whitelist-q
 **请求示例**：
 
 ```bash
-curl --location --request GET 'https://open.musedam.cc/api/muse/org-departments-query?parentId=0' \
---header 'Authorization: Bearer your_api_key'
+curl --location --request POST 'https://open.musedam.cc/api/muse/org-departments-query' \
+--header 'Authorization: Bearer your_api_key' \
+--header 'Content-Type: application/json' \
+--data-raw '{"parentId":0}'
 ```
+
+公网接口仅接受 POST，参数放在 JSON 请求体中；GET 返回 HTTP 405。
 
 ### 查询团队群组列表
 
 **接口路径**：`/org-groups-query`
 
-**请求方式**：GET
+**请求方式**：POST
 
 **接口描述**：获取当前团队成员群组下某个父群组的直接子群组列表；parentId=0 表示根群组。该接口仅返回企业团队成员群组，不包含企业白名单群组。
 
@@ -314,9 +318,13 @@ curl --location --request GET 'https://open.musedam.cc/api/muse/org-departments-
 **请求示例**：
 
 ```bash
-curl --location --request GET 'https://open.musedam.cc/api/muse/org-groups-query?parentId=0' \
---header 'Authorization: Bearer your_api_key'
+curl --location --request POST 'https://open.musedam.cc/api/muse/org-groups-query' \
+--header 'Authorization: Bearer your_api_key' \
+--header 'Content-Type: application/json' \
+--data-raw '{"parentId":0}'
 ```
+
+公网接口仅接受 POST，参数放在 JSON 请求体中；GET 返回 HTTP 405。
 
 ### 通过部门 ID 查询成员列表
 

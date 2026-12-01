@@ -276,7 +276,7 @@ curl --location --request POST 'https://open.musedam.ai/api/muse/org-whitelist-q
 Only administrator-type API Keys may call this endpoint. Insufficient permissions return `50083`.
 
 
-**Method**: GET
+**Method**: POST
 
 **Description**: Get the direct child departments of a parent department in the current team. parentId=0 returns root departments.
 
@@ -291,15 +291,19 @@ Only administrator-type API Keys may call this endpoint. Insufficient permission
 **Request example**:
 
 ```bash
-curl --location --request GET 'https://open.musedam.ai/api/muse/org-departments-query?parentId=0' \
---header 'Authorization: Bearer your_api_key'
+curl --location --request POST 'https://open.musedam.ai/api/muse/org-departments-query' \
+--header 'Authorization: Bearer your_api_key' \
+--header 'Content-Type: application/json' \
+--data-raw '{"parentId":0}'
 ```
+
+The public endpoint only accepts POST with parameters in the JSON body. GET returns HTTP 405.
 
 ### Query team groups
 
 **Endpoint**: `/org-groups-query`
 
-**Method**: GET
+**Method**: POST
 
 **Description**: Get the direct child groups of a parent member group in the current team. parentId=0 returns root groups. Only enterprise team member groups are returned; enterprise allowlist groups are excluded.
 
@@ -314,9 +318,13 @@ curl --location --request GET 'https://open.musedam.ai/api/muse/org-departments-
 **Request example**:
 
 ```bash
-curl --location --request GET 'https://open.musedam.ai/api/muse/org-groups-query?parentId=0' \
---header 'Authorization: Bearer your_api_key'
+curl --location --request POST 'https://open.musedam.ai/api/muse/org-groups-query' \
+--header 'Authorization: Bearer your_api_key' \
+--header 'Content-Type: application/json' \
+--data-raw '{"parentId":0}'
 ```
+
+The public endpoint only accepts POST with parameters in the JSON body. GET returns HTTP 405.
 
 ### Query members by department ID
 

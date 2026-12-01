@@ -47,6 +47,7 @@
 | region | List&lt;Float> | No | Search region coordinates |
 | customFieldTemplateIds | List&lt;Long> | No | Custom field template IDs |
 | customFieldId | Long | No | Custom field ID |
+| metadataFilters | List&lt;Object> | No | Filter by complete values in specific metadata fields; conditions are combined with AND. See below |
 | currentUserId | Long | No | Restrict results to assets accessible to this user |
 | w | Integer | No | Target width in px, 1–6000; used to generate publicUrl; values exceeding the original image dimensions have no effect |
 | h | Integer | No | Target height in px, 1–6000; used to generate publicUrl; values exceeding the original image dimensions have no effect |
@@ -55,6 +56,31 @@
 | f | String | No | Output format: jpg / png / webp; used to generate publicUrl |
 | bg | String | No | Background color in HEX without #; used to generate publicUrl |
 | keywordSearchType | String | No | DEEP (deep search, default), DEFAULT (standard in-app search), PRECISE (exact search), or DEEP_AND_PRECISE (both) |
+
+**metadataFilters item fields**:
+
+| Field | Type | Required | Description |
+|-|-|-|-|
+| fieldId | String | Yes | Field `id` returned by `/metadata-fields` |
+| value | String | Yes | Complete value in the specified field; send numbers as decimal strings, such as `"12.5"` |
+
+- Text matches the entire value after trimming leading/trailing whitespace and ignoring case. Substring matching is not supported.
+- Each condition matches both the field and its value. The same value in another field does not match. All conditions must be satisfied (AND).
+- Only text and number fields are supported. Options, dates, members, attachments, and option-type team fields starting with `cf-` are unsupported.
+- Filters only return assets readable by the current caller.
+
+**Metadata filter request example** (replace field IDs with actual `id` values from `/metadata-fields`):
+
+```json
+{
+  "metadataFilters": [
+    { "fieldId": "text_field_id", "value": "Summer Campaign" },
+    { "fieldId": "number_field_id", "value": "12.5" }
+  ],
+  "startPoint": 0,
+  "endPoint": 20
+}
+```
 
 **SortConditionVO fields**:
 
@@ -392,9 +418,14 @@ Other filters, pagination and response match `/search-assets` (result.assets and
 
 Image search uses the same response as `/search-assets`: `result.assets[]` also includes `externalApp` and `externalResourceRef`, with the same meanings and null behavior described above.
 
+Image search also supports `metadataFilters`, with the same field types, complete-value matching, AND semantics, and access rules as `/search-assets`.
+
 ```json
 {
   "imagePublicUrl": "https://example.com/query.jpg",
+  "metadataFilters": [
+    { "fieldId": "text_field_id", "value": "Summer Campaign" }
+  ],
   "parentId": 100,
   "needChildren": true,
   "startPoint": 0,

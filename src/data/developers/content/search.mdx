@@ -47,6 +47,7 @@
 | region | List&lt;Float> | 否 | 区域 |
 | customFieldTemplateIds | List&lt;Long> | 否 | 自定义字段模板 ID 列表 |
 | customFieldId | Long | 否 | 自定义字段 ID |
+| metadataFilters | List&lt;Object> | 否 | 按指定元数据字段的完整值筛选，多条条件为 AND；见下方说明 |
 | currentUserId | Long | 否 | 仅搜索该用户有权限的素材 |
 | w | Integer | 否 | 目标宽度（px），范围 1–6000；用于生成返回中的 publicUrl； 超过原图参数无效 |
 | h | Integer | 否 | 目标高度（px），范围 1–6000；用于生成返回中的 publicUrl； 超过原图参数无效 |
@@ -55,6 +56,31 @@
 | f | String | 否 | 输出格式：jpg / png / webp；用于生成 publicUrl |
 | bg | String | 否 | 背景填充色（HEX，不含 #）；用于生成 publicUrl |
 | keywordSearchType | String | 否 | 搜索类型：*DEEP(深度搜索 默认)，DEFAULT（站内默认搜索)，PRECISE（精准搜索） DEEP_AND_PRECISE(深度和精准)* |
+
+**metadataFilters 元素说明**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|-|-|-|-|
+| fieldId | String | 是 | `/metadata-fields` 返回的字段 `id` |
+| value | String | 是 | 指定字段上的完整值；数字使用十进制字符串，例如 `"12.5"` |
+
+- 文本去掉首尾空白、忽略大小写后按完整文本匹配，不做包含匹配。
+- 条件同时匹配字段与值：同一个值出现在其他字段上不会命中；多条条件必须全部满足（AND）。
+- 仅支持文本和数字字段；不支持选项、日期、成员、附件，以及 `cf-` 开头的选项型团队字段。
+- 传入筛选后，仍只返回当前调用身份可读的资产。
+
+**元数据筛选请求示例**（将字段 ID 替换为 `/metadata-fields` 返回的实际 `id`）：
+
+```json
+{
+  "metadataFilters": [
+    { "fieldId": "text_field_id", "value": "Summer Campaign" },
+    { "fieldId": "number_field_id", "value": "12.5" }
+  ],
+  "startPoint": 0,
+  "endPoint": 20
+}
+```
 
 **SortConditionVO参数说明**：
 
@@ -394,9 +420,14 @@ curl --location --request POST 'https://open.musedam.cc/api/muse/search-share' \
 
 以图搜图的响应与 `/search-assets` 相同，`result.assets[]` 同样包含 `externalApp` 和 `externalResourceRef`，含义及无关联时的空值规则见上方素材响应说明。
 
+以图搜图也支持 `metadataFilters`，字段类型、完整值匹配、AND 关系和访问权限规则与 `/search-assets` 相同。
+
 ```json
 {
   "imagePublicUrl": "https://example.com/query.jpg",
+  "metadataFilters": [
+    { "fieldId": "text_field_id", "value": "Summer Campaign" }
+  ],
   "parentId": 100,
   "needChildren": true,
   "startPoint": 0,

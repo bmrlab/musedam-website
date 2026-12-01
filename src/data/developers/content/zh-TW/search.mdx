@@ -47,6 +47,7 @@
 | region | List&lt;Float> | 否 | 區域 |
 | customFieldTemplateIds | List&lt;Long> | 否 | 自定義字段模板 ID 列表 |
 | customFieldId | Long | 否 | 自定義字段 ID |
+| metadataFilters | List&lt;Object> | 否 | 依指定中繼資料欄位的完整值篩選，多個條件為 AND；詳見下方說明 |
 | currentUserId | Long | 否 | 僅搜索該用戶有權限的素材 |
 | w | Integer | 否 | 目標寬度（px），範圍 1–6000；用於生成返回中的 publicUrl； 超過原圖參數無效 |
 | h | Integer | 否 | 目標高度（px），範圍 1–6000；用於生成返回中的 publicUrl； 超過原圖參數無效 |
@@ -55,6 +56,31 @@
 | f | String | 否 | 輸出格式：jpg / png / webp；用於生成 publicUrl |
 | bg | String | 否 | 背景填充色（HEX，不含 #）；用於生成 publicUrl |
 | keywordSearchType | String | 否 | 搜索類型：*DEEP(深度搜索 默認)，DEFAULT（站內默認搜索)，PRECISE（精準搜索） DEEP_AND_PRECISE(深度和精準)* |
+
+**metadataFilters 元素說明**：
+
+| 欄位 | 類型 | 必填 | 說明 |
+|-|-|-|-|
+| fieldId | String | 是 | `/metadata-fields` 回傳的欄位 `id` |
+| value | String | 是 | 指定欄位上的完整值；數字使用十進位字串，例如 `"12.5"` |
+
+- 文字去除首尾空白、忽略大小寫後依完整文字比對，不做包含比對。
+- 條件同時比對欄位與值：相同值出現在其他欄位不會命中；多個條件必須全部滿足（AND）。
+- 僅支援文字與數字欄位；不支援選項、日期、成員、附件，以及 `cf-` 開頭的選項型團隊欄位。
+- 傳入篩選後，仍僅回傳目前呼叫身分可讀取的資產。
+
+**中繼資料篩選請求範例**（請將欄位 ID 替換為 `/metadata-fields` 回傳的實際 `id`）：
+
+```json
+{
+  "metadataFilters": [
+    { "fieldId": "text_field_id", "value": "Summer Campaign" },
+    { "fieldId": "number_field_id", "value": "12.5" }
+  ],
+  "startPoint": 0,
+  "endPoint": 20
+}
+```
 
 **SortConditionVO參數說明**：
 
@@ -394,9 +420,14 @@ curl --location --request POST 'https://open.musedam.cc/api/muse/search-share' \
 
 以圖搜圖的響應與 `/search-assets` 相同，`result.assets[]` 同樣包含 `externalApp` 和 `externalResourceRef`，含義及無關聯時的空值規則見上方素材響應說明。
 
+以圖搜圖也支援 `metadataFilters`，欄位類型、完整值比對、AND 關係與存取權限規則均與 `/search-assets` 相同。
+
 ```json
 {
   "imagePublicUrl": "https://example.com/query.jpg",
+  "metadataFilters": [
+    { "fieldId": "text_field_id", "value": "Summer Campaign" }
+  ],
   "parentId": 100,
   "needChildren": true,
   "startPoint": 0,
