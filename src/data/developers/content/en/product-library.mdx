@@ -1,6 +1,22 @@
 ## Quick start
 
-**Business model and API boundary**: Product Library manages products, brands, categories and information templates. Related assets are associations to assets in the DAM asset library, rather than a separate product-library asset entity. The UI selects DAM assets and stores `provider` plus `externalMaterialId`. Custom image/file fields accept the `damAssetId` references below; `relatedAssetIds` is not a list of DAM asset IDs. The existing `listAssets` / `getAsset` operations below query internal media file references, not the DAM asset library.
+Identifiers belong to separate namespaces, even when their numeric values happen to match. Do not use the term "product library ID" for an internal file reference.
+
+| Identifier | Meaning and source | Where to use it |
+| --- | --- | --- |
+| Product library ID (`ProductLibrary.id`) | Identifies the team's product collection, not a product or file | The API resolves the current library from authenticated team access; do not send it as a media ID |
+| Product ID (`Product.id`) | Returned by product reads and creation | Product operations such as `getProduct` and `updateProduct` use this as their top-level `id` |
+| Internal file reference ID (`FilePath.id`) | The `id` returned by `listAssets` / `getAsset`; scoped to the current product library | `coverAssetId`, `imageAssetIds`, or numeric entries in `relatedAssetIds` and custom image/file arrays |
+| DAM asset ID (`damAssetId`) | Identifies one asset in the MuseDAM asset library; obtained from DAM asset APIs or the asset selector | Explicit `{ "damAssetId": 435627 }` entries in `relatedAssetIds` or custom image/file arrays; never a bare number in those arrays |
+| DAM library or folder ID | Identifies a container in DAM, not a file | Never use it as `damAssetId` or an internal file reference ID |
+| Category icon ID (`CategoryIconAsset.id`) | Separate category-icon resource | `iconAssetId` only; not interchangeable with any media ID above |
+
+`coverAssetId` and `imageAssetIds` accept internal file references only; they do not accept DAM reference objects. For example, `relatedAssetIds: [42]` refers to internal file 42, while `relatedAssetIds: [{ "damAssetId": 42 }]` refers to DAM asset 42. The server never guesses or converts between them. For DAM-backed media responses, use the explicit `damAssetId`; a null media `id` does not mean the product ID or library ID should be substituted.
+
+Internal product, brand, category and file IDs are positive integers up to 2147483647. DAM asset IDs are positive safe integers up to 9007199254740991. Organization IDs (`orgId`) identify the authenticated organization, not the product library, a DAM library, or an asset; only trusted gateway callers supply that identity envelope.
+
+
+**Business model and API boundary**: Product Library manages products, brands, categories and information templates. Related assets are associations to assets in the DAM asset library, rather than a separate product-library asset entity. The UI selects DAM assets and stores `provider` plus `externalMaterialId`. Custom image/file fields accept the `damAssetId` references below; `relatedAssetIds` accepts explicit DAM references; bare numbers remain internal FilePath IDs. The existing `listAssets` / `getAsset` operations below query internal media file references, not the DAM asset library.
 
 All 28 Product Library operations use POST `https://open.musedam.cc/api/muse/product-api`. Set `service` to the operation identifier shown below and put all business parameters in a flat JSON body.
 
@@ -97,7 +113,7 @@ List endpoints accept `page` (default `1`) and `pageSize` (default `20`, max `10
 
 | Field | Usage |
 | --- | --- |
-| Numeric resource IDs | Positive integers up to `2147483647`. |
+| Numeric resource IDs | Internal resource IDs: positive integers up to `2147483647`. DAM asset IDs: positive safe integers up to `9007199254740991`. |
 | Template, group, field, and version IDs | Strings; preserve as received and do not assume UUID format. |
 | File-reference IDs | Internal file IDs from `listAssets` / `getAsset` are compatibility identifiers, not DAM asset IDs. |
 | Category `iconAssetId` | Dedicated category icon asset ID uploaded in the web UI (returned on existing categories). It is distinct from internal file reference IDs returned by `listAssets` and cannot be uploaded or listed via Open API. |
@@ -1563,7 +1579,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 <details id="template-pins-and-field-values">
 
-Custom `image` / `file` fields now accept explicit DAM asset references: `[{"damAssetId":435627}]`. Numeric array items remain legacy internal file-reference IDs; the two ID namespaces never fall back to each other. Assets are resolved using the caller’s DAM permissions and validated against pinned type, size and count constraints. Missing or inaccessible assets are not saved. `relatedAssetIds` remains a compatibility field and does not accept this DAM reference format.
+Custom `image` / `file` fields now accept explicit DAM asset references: `[{"damAssetId":435627}]`. Numeric array items remain legacy internal file-reference IDs; the two ID namespaces never fall back to each other. Assets are resolved using the caller’s DAM permissions and validated against pinned type, size and count constraints. Missing or inaccessible assets are not saved. `relatedAssetIds` also accepts explicit DAM references for the default Related assets field; see below.
 <summary>Pinned templates and custom fields</summary>
 
 Products save a template version at creation. Interpret `templateFields` using `templateDefinition`; later template edits or deletion do not change that version. `updateProduct` cannot change the template. `templateFields` uses pinned custom field IDs (`field.id` where `isSystemField: false`) as keys and shallow-merges on update; omitted values remain unchanged. System fields (`name`, `sku`, `brand`, `category`, `description`, `mainImage`) must be passed via top-level request parameters and are rejected in `templateFields`.
@@ -1665,7 +1681,7 @@ The TTLs above apply to service-signed links; third-party DAM links retain their
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | Integer or null | Internal file reference ID, or null; not a DAM asset ID. A DAM association without an internal file record may still return media metadata with id null. The current response does not expose provider / externalMaterialId and cannot be used to reconstruct the DAM association identity. |
-| `damAssetId` | Integer | DAM asset ID for DAM-backed custom media; use `{ "damAssetId": value }` to write it back. Omitted for legacy file references. |
+| `damAssetId` | Integer | DAM asset ID for DAM-backed custom media and default related assets; use `{ "damAssetId": value }` to write it back. Omitted for legacy file references. |
 | `name`, `mimeType` | String or null | File name and MIME type |
 | `size` | String or null | Decimal byte count, such as `"2048"`; never a JSON number |
 | `width`, `height`, `duration` | Number or null | Media dimensions and duration |
@@ -1697,7 +1713,7 @@ The TTLs above apply to service-signed links; third-party DAM links retain their
 | templateFields | Object | Values keyed by stable template field IDs. |
 | cover | Object | Product cover. Unknown fields are rejected; May be null Nested fields: [Cover media fields](#product-media-fields) |
 | images | List&lt;PublicAsset&gt; | Product images. Nested fields: [Media fields](#product-media-fields) |
-| relatedAssets | List&lt;PublicAsset&gt; | Media returned for product relationships, including existing DAM associations. These response objects are not DAM association write identifiers. Nested fields: [Media fields](#product-media-fields) |
+| relatedAssets | List&lt;PublicAsset&gt; | Related media. For DAM-backed references use each item's `damAssetId` in an explicit reference object; for internal files use its non-null `id`. Do not submit the entire response object as a write value. |
 
 </details>
 
@@ -1950,7 +1966,7 @@ Unknown fields are rejected.
 | templateFields | Object | No | Keyed by custom field `id` (`isSystemField: false`); shallow-merges on update, leaving omitted fields unchanged. System field IDs and unknown field IDs are rejected. Field types and options are validated even for drafts (see [Pinned templates and custom fields](#template-pins-and-field-values)). `image`/`file` values are arrays containing explicit `{"damAssetId":435627}` objects or legacy internal file-reference IDs, not URLs or arbitrary snapshots. |
 | coverAssetId | Integer | No | Internal file reference ID from `listAssets` / `getAsset`, not a DAM asset ID. Positive integers up to 2147483647; imageAssetIds accepts at most 100 items. |
 | imageAssetIds | List&lt;Integer&gt; | No | Internal file reference ID from `listAssets` / `getAsset`, not a DAM asset ID. Positive integers up to 2147483647; imageAssetIds accepts at most 100 items. |
-| relatedAssetIds | List&lt;Integer&gt; | No | Compatibility field: accepts internal file reference IDs (`id` from `listAssets` / `getAsset`), not DAM asset IDs, and does not implement the UI’s DAM association flow. Omit when editing ordinary product information. Supplying this field replaces all `related` relationships, including existing DAM associations, and clears legacy `linkedAssetIds`; `[]` clears the relationships. Positive integers up to 2147483647; at most 100 items. |
+| relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | No | Accepts internal FilePath IDs or explicit `{"damAssetId":435627}` references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied. |
 
 **Response fields**: `200`; `result.data`: ProductDetail. [field details](#fields-ProductDetail)
 
@@ -2434,7 +2450,7 @@ Unknown fields are rejected.
 | templateFields | Object | No | Keyed by custom field `id` (`isSystemField: false`); shallow-merges on update, leaving omitted fields unchanged. System field IDs and unknown field IDs are rejected. Field types and options are validated even for drafts (see [Pinned templates and custom fields](#template-pins-and-field-values)). `image`/`file` values are arrays containing explicit `{"damAssetId":435627}` objects or legacy internal file-reference IDs, not URLs or arbitrary snapshots. Validates against the product's pinned template version, even if the live template was deleted. |
 | coverAssetId | Integer | No | Internal file reference ID from `listAssets` / `getAsset`, not a DAM asset ID. Positive integers up to 2147483647; imageAssetIds accepts at most 100 items. |
 | imageAssetIds | List&lt;Integer&gt; | No | Internal file reference ID from `listAssets` / `getAsset`, not a DAM asset ID. Positive integers up to 2147483647; imageAssetIds accepts at most 100 items. |
-| relatedAssetIds | List&lt;Integer&gt; | No | Compatibility field: accepts internal file reference IDs (`id` from `listAssets` / `getAsset`), not DAM asset IDs, and does not implement the UI’s DAM association flow. Omit when editing ordinary product information. Supplying this field replaces all `related` relationships, including existing DAM associations, and clears legacy `linkedAssetIds`; `[]` clears the relationships. Positive integers up to 2147483647; at most 100 items. |
+| relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | No | Accepts internal FilePath IDs or explicit `{"damAssetId":435627}` references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied. |
 
 **Response fields**: `200`; `result.data`: ProductDetail. [field details](#fields-ProductDetail)
 
@@ -2886,7 +2902,7 @@ This section retains the existing media-file lookup contract. `LibraryAsset` is 
 
 **Method**: POST
 
-**Description**: Lists live non-folder internal file references available to the current API Key, ordered by `id` ascending. This is not a DAM asset search or a product list. Returns previews (`previewUrl`) only, never original file download links. The returned `id` is an internal file reference for existing image/file writes; `relatedAssetIds` is a compatibility field and does not establish DAM associations. Category icons use separate resource IDs; brands have no `iconAssetId` field. This API queries existing internal file references and does not support direct file uploads.
+**Description**: Lists live non-folder internal file references available to the current API Key, ordered by `id` ascending. This is not a DAM asset search or a product list. Returns previews (`previewUrl`) only, never original file download links. The returned `id` is an internal file reference for existing image/file writes; Use explicit `{ "damAssetId": value }` references in `relatedAssetIds` to establish DAM associations. Category icons use separate resource IDs; brands have no `iconAssetId` field. This API queries existing internal file references and does not support direct file uploads.
 
 Required role: editable or manage.
 
@@ -3414,3 +3430,15 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 ```
 
 </details>
+
+## Default Related assets field
+
+The built-in Related assets field accepts explicit DAM references in `relatedAssetIds`:
+
+```json
+{"service":"updateProduct","id":35,"relatedAssetIds":[{"damAssetId":435627}]}
+```
+
+`createProduct` accepts the same field. Numeric entries retain their internal FilePath-ID meaning and may be mixed with DAM references. The caller must have access to every DAM asset; a missing or inaccessible asset rejects the entire write. Duplicate references are collapsed in input order. Omit `relatedAssetIds` to preserve existing associations, or send `[]` to clear them. A supplied array replaces all related associations, including legacy links. No upload, file copy, or DAM synchronization is performed. The existing product, approval, and asset-group edit permissions apply.
+
+Responses return these references in `relatedAssets` with `damAssetId` and `id: null`. Metadata and links are refreshed under the current caller's DAM access; original links require download permission. Custom attachment fields in `templateFields` remain independent.

@@ -1,5 +1,21 @@
 ## 快速接入
 
+Identifiers belong to separate namespaces, even when their numeric values happen to match. Do not use the term "product library ID" for an internal file reference.
+
+| Identifier | Meaning and source | Where to use it |
+| --- | --- | --- |
+| Product library ID (`ProductLibrary.id`) | Identifies the team's product collection, not a product or file | The API resolves the current library from authenticated team access; do not send it as a media ID |
+| Product ID (`Product.id`) | Returned by product reads and creation | Product operations such as `getProduct` and `updateProduct` use this as their top-level `id` |
+| Internal file reference ID (`FilePath.id`) | The `id` returned by `listAssets` / `getAsset`; scoped to the current product library | `coverAssetId`, `imageAssetIds`, or numeric entries in `relatedAssetIds` and custom image/file arrays |
+| DAM asset ID (`damAssetId`) | Identifies one asset in the MuseDAM asset library; obtained from DAM asset APIs or the asset selector | Explicit `{ "damAssetId": 435627 }` entries in `relatedAssetIds` or custom image/file arrays; never a bare number in those arrays |
+| DAM library or folder ID | Identifies a container in DAM, not a file | Never use it as `damAssetId` or an internal file reference ID |
+| Category icon ID (`CategoryIconAsset.id`) | Separate category-icon resource | `iconAssetId` only; not interchangeable with any media ID above |
+
+`coverAssetId` and `imageAssetIds` accept internal file references only; they do not accept DAM reference objects. For example, `relatedAssetIds: [42]` refers to internal file 42, while `relatedAssetIds: [{ "damAssetId": 42 }]` refers to DAM asset 42. The server never guesses or converts between them. For DAM-backed media responses, use the explicit `damAssetId`; a null media `id` does not mean the product ID or library ID should be substituted.
+
+Internal product, brand, category and file IDs are positive integers up to 2147483647. DAM asset IDs are positive safe integers up to 9007199254740991. Organization IDs (`orgId`) identify the authenticated organization, not the product library, a DAM library, or an asset; only trusted gateway callers supply that identity envelope.
+
+
 **業務模型與介面邊界**：商品庫管理商品、品牌、分類和資訊範本；「關聯素材」指商品與 DAM 素材庫中素材的關聯關係，不存在獨立的「商品庫素材」業務物件。介面從素材庫選擇素材，並儲存來源（`provider`）與素材識別碼（`externalMaterialId`）。自訂圖片/檔案欄位可使用下文的 `damAssetId` 引用素材庫素材；請勿將 `relatedAssetIds` 視為 DAM 素材 ID 清單。下文保留的 `listAssets` / `getAsset` 是現有實作的媒體檔案引用查詢介面，不是素材庫搜尋介面。
 
 商品庫全部 28 個操作統一使用 POST `https://open.musedam.cc/api/muse/product-api`。透過 `service` 指定下文的操作識別碼，所有業務參數放在扁平 JSON 請求本文中。
@@ -97,7 +113,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 | 欄位 | 說明 |
 | --- | --- |
-| 數值型資源 ID | 正整數，最大 `2147483647`。 |
+| Numeric resource IDs | Internal IDs: positive integers up to `2147483647`. DAM asset IDs: positive safe integers up to `9007199254740991`. |
 | 範本、分組、欄位、版本 ID | 字串，原樣保存，請勿假定為 UUID 格式。 |
 | 檔案引用 ID | `listAssets` / `getAsset` 回傳內部檔案引用 ID，不是 DAM 素材 ID。 |
 | 分類 `iconAssetId` | 分類圖示專屬資源 ID（在網頁端上傳分類圖示後產生，可從既有分類詳情中取得；與 `listAssets` 回傳的素材 ID 不同，Open API 暫不支援上傳或列舉分類圖示資源）。 |
@@ -1563,7 +1579,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 <details id="template-pins-and-field-values">
 
-自訂 `image` / `file` 欄位現在支援顯式素材庫引用：`[{"damAssetId":435627}]`。既有數字陣列仍表示內部檔案引用 ID，兩種 ID 不會自動互換。伺服器以呼叫者在素材庫中的權限查詢素材，並依固定模板版本校驗類型、大小和數量；不可存取或不存在的素材不會寫入。`relatedAssetIds` 仍為相容欄位，不適用此素材庫關聯寫法。
+自訂 `image` / `file` 欄位現在支援顯式素材庫引用：`[{"damAssetId":435627}]`。既有數字陣列仍表示內部檔案引用 ID，兩種 ID 不會自動互換。伺服器以呼叫者在素材庫中的權限查詢素材，並依固定模板版本校驗類型、大小和數量；不可存取或不存在的素材不會寫入。`relatedAssetIds` accepts explicit `{ "damAssetId": value }` references for DAM associations.
 <summary>模板版本與自訂欄位</summary>
 
 商品建立時儲存模板版本。讀取 `templateDefinition` 解釋 `templateFields`；後續模板變更或刪除不影響這個版本，`updateProduct` 不能更換模板。`templateFields` 以固定版本中的**自訂欄位 ID**（`isSystemField: false` 的 `field.id`）為鍵，更新時淺合併；省略的欄位保持不變。系統欄位（`name`、`sku`、`brand`、`category`、`description`、`mainImage`）必須透過頂層請求參數傳入，傳入 `templateFields` 會被拒絕。
@@ -1664,8 +1680,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 | 欄位 | 類型 | 說明 |
 | --- | --- | --- |
-| `id` | 整數或 null | 內部檔案引用 ID，可為 null；不是 DAM 素材 ID。純 DAM 關聯沒有內部檔案記錄時仍可回傳媒體資訊，此時 `id` 為 null。目前回應不暴露 `provider` / `externalMaterialId`，不能據此還原 DAM 關聯識別碼。 |
-| `damAssetId` | Integer | 素材庫 ID；素材庫引用的自訂媒體回傳此欄位，可用 `{ "damAssetId": value }` 寫回。內部檔案引用不回傳。 |
+| `id` | Integer or null | Internal FilePath ID; not a ProductLibrary ID or DAM asset ID. DAM-backed references may have `id: null`; use `damAssetId` when present. |
+| `damAssetId` | Integer | ID of one DAM asset, returned for DAM-backed custom media and default related assets. Use an explicit `{ "damAssetId": value }` reference to write it back. Not a DAM library/folder ID. |
 | `name`、`mimeType` | 字串或 null | 文件名、MIME 類型 |
 | `size` | 字串或 null | 十進制字節數，如 `"2048"`，不是 JSON 數字 |
 | `width`、`height`、`duration` | 數字或 null | 媒體尺寸和時長 |
@@ -1697,7 +1713,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | templateFields | Object | 以穩定範本欄位 ID 為鍵的欄位值。 |
 | cover | Object | 商品封面。不接受未定義欄位；可為 null。巢狀欄位：[封面媒體欄位](#product-media-fields) |
 | images | List&lt;PublicAsset&gt; | 商品圖片。巢狀欄位：[媒體欄位](#product-media-fields) |
-| relatedAssets | List&lt;PublicAsset&gt; | 商品關係中的媒體資訊，包括既有 DAM 關聯；回應物件不能作為 DAM 關聯寫入識別碼。巢狀欄位：[媒體欄位](#product-media-fields) |
+| relatedAssets | List&lt;PublicAsset&gt; | Related media. For DAM-backed references use each item's `damAssetId` in an explicit reference object; for internal files use its non-null `id`. Do not submit the entire response object as a write value. |
 
 </details>
 
@@ -1950,7 +1966,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | templateFields | Object | 否 | 以模板中自訂欄位的 `id`（`isSystemField: false`）為鍵；更新時淺合併，省略的欄位保持不變。傳入系統欄位 ID 或未知欄位 ID 會被拒絕。草稿同樣會校驗欄位類型與選項合法性（詳見[模板版本與自訂欄位](#template-pins-and-field-values)）。`image`/`file` 類型的值為 `{"damAssetId":435627}` 物件或相容內部檔案引用 ID 組成的陣列，不能傳 URL 或任意物件。 |
 | coverAssetId | Integer | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
 | imageAssetIds | List&lt;Integer&gt; | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
-| relatedAssetIds | List&lt;Integer&gt; | 否 | 相容欄位：現有實作接收內部檔案引用 ID（`listAssets` / `getAsset` 回傳的 `id`），不接收 DAM 素材 ID，也不能實現介面的素材庫關聯。更新一般商品資訊時請省略此欄位；傳值會取代全部 `related` 關係（包括既有 DAM 關聯），並清空舊的 `linkedAssetIds`；`[]` 清空。正整數，最大 2147483647，最多 100 項。 |
+| relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | No | Accepts internal FilePath IDs or explicit `{"damAssetId":435627}` references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied. |
 
 **回應參數**： `200`，`result.data`：ProductDetail。 [欄位說明](#fields-ProductDetail)
 
@@ -2434,7 +2450,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | templateFields | Object | 否 | 以模板中自訂欄位的 `id`（`isSystemField: false`）為鍵；更新時淺合併，省略的欄位保持不變。傳入系統欄位 ID 或未知欄位 ID 會被拒絕。草稿同樣會校驗欄位類型與選項合法性（詳見[模板版本與自訂欄位](#template-pins-and-field-values)）。`image`/`file` 類型的值為 `{"damAssetId":435627}` 物件或相容內部檔案引用 ID 組成的陣列，不能傳 URL 或任意物件。始終依據商品固定的模板版本進行校驗，即使原模板已被刪除。 |
 | coverAssetId | Integer | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
 | imageAssetIds | List&lt;Integer&gt; | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
-| relatedAssetIds | List&lt;Integer&gt; | 否 | 相容欄位：現有實作接收內部檔案引用 ID（`listAssets` / `getAsset` 回傳的 `id`），不接收 DAM 素材 ID，也不能實現介面的素材庫關聯。更新一般商品資訊時請省略此欄位；傳值會取代全部 `related` 關係（包括既有 DAM 關聯），並清空舊的 `linkedAssetIds`；`[]` 清空。正整數，最大 2147483647，最多 100 項。 |
+| relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | No | Accepts internal FilePath IDs or explicit `{"damAssetId":435627}` references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied. |
 
 **回應參數**： `200`，`result.data`：ProductDetail。 [欄位說明](#fields-ProductDetail)
 
@@ -2888,7 +2904,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **請求方式**： POST
 
-**介面描述**：列出當前 API Key 可存取的有效非資料夾內部檔案引用（不檢索 DAM 素材，也不查詢商品），按 `id` 升序排列。僅回傳預覽地址（`previewUrl`），不回傳原始檔案下載連結。回傳的 `id` 是內部檔案引用，可用於現有圖片/檔案欄位寫入；`relatedAssetIds` 僅為相容欄位，不建立 DAM 素材關聯；分類圖示使用獨立資源 ID，品牌沒有 `iconAssetId` 欄位。本介面僅查詢既有內部檔案引用，不支援直接上傳檔案。
+**介面描述**：列出當前 API Key 可存取的有效非資料夾內部檔案引用（不檢索 DAM 素材，也不查詢商品），按 `id` 升序排列。僅回傳預覽地址（`previewUrl`），不回傳原始檔案下載連結。回傳的 `id` 是內部檔案引用，可用於現有圖片/檔案欄位寫入；`relatedAssetIds` accepts explicit `{ "damAssetId": value }` references for DAM associations.；分類圖示使用獨立資源 ID，品牌沒有 `iconAssetId` 欄位。本介面僅查詢既有內部檔案引用，不支援直接上傳檔案。
 
 所需角色：editable 或 manage。
 
@@ -3416,3 +3432,15 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 ```
 
 </details>
+
+## Default Related assets field
+
+The built-in Related assets field accepts explicit DAM references in `relatedAssetIds`:
+
+```json
+{"service":"updateProduct","id":35,"relatedAssetIds":[{"damAssetId":435627}]}
+```
+
+`createProduct` accepts the same field. Numeric entries retain their internal FilePath-ID meaning and may be mixed with DAM references. The caller must have access to every DAM asset; a missing or inaccessible asset rejects the entire write. Duplicate references are collapsed in input order. Omit `relatedAssetIds` to preserve existing associations, or send `[]` to clear them. A supplied array replaces all related associations, including legacy links. No upload, file copy, or DAM synchronization is performed. The existing product, approval, and asset-group edit permissions apply.
+
+Responses return these references in `relatedAssets` with `damAssetId` and `id: null`. Metadata and links are refreshed under the current caller's DAM access; original links require download permission. Custom attachment fields in `templateFields` remain independent.

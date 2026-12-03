@@ -8925,7 +8925,8 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647,
-            "nullable": true
+            "nullable": true,
+            "description": "Internal FilePath ID, not a ProductLibrary ID, DAM asset ID, AssetObject ID, or ProductAsset association ID. May be null for unresolved media or DAM-backed references; use the explicit damAssetId when present."
           },
           "name": {
             "type": "string",
@@ -8979,7 +8980,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647,
-            "description": "Internal file reference ID, or null; not a DAM asset ID. A DAM association without an internal file record may still return media metadata with id null. The current response does not expose provider / externalMaterialId and cannot be used to reconstruct the DAM association identity."
+            "description": "Internal FilePath ID returned by listAssets/getAsset. Not a ProductLibrary ID or DAM asset ID. Use only in fields that accept internal file references."
           },
           "name": {
             "type": "string",
@@ -9034,7 +9035,7 @@
             "minimum": 1,
             "maximum": 2147483647,
             "nullable": true,
-            "description": "Internal file reference ID, or null; not a DAM asset ID. A DAM association without an internal file record may still return media metadata with id null. The current response does not expose provider / externalMaterialId and cannot be used to reconstruct the DAM association identity."
+            "description": "Internal FilePath ID, not a ProductLibrary ID, DAM asset ID, AssetObject ID, or ProductAsset association ID. May be null for unresolved media or DAM-backed references; use the explicit damAssetId when present."
           },
           "name": {
             "type": "string",
@@ -9082,7 +9083,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991,
-            "description": "Present for DAM-backed custom image/file fields. id remains null for these references."
+            "description": "Present for DAM-backed custom image/file fields and default related asset references. id remains null for these references."
           }
         },
         "required": [
@@ -10358,7 +10359,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647,
-            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
+            "description": "Internal FilePath ID returned by listAssets/getAsset in the current product library. Not a ProductLibrary ID, DAM library/folder ID, or DAM asset ID. This field does not accept a damAssetId reference object."
           },
           "imageAssetIds": {
             "type": "array",
@@ -10368,17 +10369,24 @@
               "maximum": 2147483647
             },
             "maxItems": 100,
-            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
+            "description": "Internal FilePath IDs returned by listAssets/getAsset in the current product library. Not DAM asset IDs or ProductLibrary IDs. DAM reference objects are not accepted in this field."
           },
           "relatedAssetIds": {
             "type": "array",
             "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                {
+                  "$ref": "#/components/schemas/DamAssetReference"
+                }
+              ]
             },
             "maxItems": 100,
-            "description": "Compatibility field: accepts internal file reference IDs (`id` from `listAssets` / `getAsset`), not DAM asset IDs, and does not implement the UI’s DAM association flow. Omit when editing ordinary product information. Supplying this field replaces all `related` relationships, including existing DAM associations, and clears legacy `linkedAssetIds`; `[]` clears the relationships. Positive integers up to 2147483647; at most 100 items."
+            "description": "Accepts internal FilePath IDs or explicit {\"damAssetId\":435627} references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied."
           }
         },
         "additionalProperties": false,
@@ -10445,7 +10453,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647,
-            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
+            "description": "Internal FilePath ID returned by listAssets/getAsset in the current product library. Not a ProductLibrary ID, DAM library/folder ID, or DAM asset ID. This field does not accept a damAssetId reference object."
           },
           "imageAssetIds": {
             "type": "array",
@@ -10455,17 +10463,24 @@
               "maximum": 2147483647
             },
             "maxItems": 100,
-            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
+            "description": "Internal FilePath IDs returned by listAssets/getAsset in the current product library. Not DAM asset IDs or ProductLibrary IDs. DAM reference objects are not accepted in this field."
           },
           "relatedAssetIds": {
             "type": "array",
             "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                {
+                  "$ref": "#/components/schemas/DamAssetReference"
+                }
+              ]
             },
             "maxItems": 100,
-            "description": "Compatibility field: accepts internal file reference IDs (`id` from `listAssets` / `getAsset`), not DAM asset IDs, and does not implement the UI’s DAM association flow. Omit when editing ordinary product information. Supplying this field replaces all `related` relationships, including existing DAM associations, and clears legacy `linkedAssetIds`; `[]` clears the relationships. Positive integers up to 2147483647; at most 100 items."
+            "description": "Accepts internal FilePath IDs or explicit {\"damAssetId\":435627} references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied."
           }
         },
         "additionalProperties": false,
@@ -12850,7 +12865,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647,
-            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
+            "description": "Internal FilePath ID returned by listAssets/getAsset in the current product library. Not a ProductLibrary ID, DAM library/folder ID, or DAM asset ID. This field does not accept a damAssetId reference object."
           },
           "imageAssetIds": {
             "type": "array",
@@ -12860,17 +12875,24 @@
               "maximum": 2147483647
             },
             "maxItems": 100,
-            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
+            "description": "Internal FilePath IDs returned by listAssets/getAsset in the current product library. Not DAM asset IDs or ProductLibrary IDs. DAM reference objects are not accepted in this field."
           },
           "relatedAssetIds": {
             "type": "array",
             "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                {
+                  "$ref": "#/components/schemas/DamAssetReference"
+                }
+              ]
             },
             "maxItems": 100,
-            "description": "Compatibility field: accepts internal file reference IDs (`id` from `listAssets` / `getAsset`), not DAM asset IDs, and does not implement the UI’s DAM association flow. Omit when editing ordinary product information. Supplying this field replaces all `related` relationships, including existing DAM associations, and clears legacy `linkedAssetIds`; `[]` clears the relationships. Positive integers up to 2147483647; at most 100 items."
+            "description": "Accepts internal FilePath IDs or explicit {\"damAssetId\":435627} references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied."
           }
         },
         "additionalProperties": false,
@@ -12970,7 +12992,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647,
-            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
+            "description": "Internal FilePath ID returned by listAssets/getAsset in the current product library. Not a ProductLibrary ID, DAM library/folder ID, or DAM asset ID. This field does not accept a damAssetId reference object."
           },
           "imageAssetIds": {
             "type": "array",
@@ -12980,17 +13002,24 @@
               "maximum": 2147483647
             },
             "maxItems": 100,
-            "description": "Internal file reference ID(s) from listAssets/getAsset, not DAM asset IDs. Existing wire type and limits apply."
+            "description": "Internal FilePath IDs returned by listAssets/getAsset in the current product library. Not DAM asset IDs or ProductLibrary IDs. DAM reference objects are not accepted in this field."
           },
           "relatedAssetIds": {
             "type": "array",
             "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                {
+                  "$ref": "#/components/schemas/DamAssetReference"
+                }
+              ]
             },
             "maxItems": 100,
-            "description": "Compatibility field: accepts internal file reference IDs (`id` from `listAssets` / `getAsset`), not DAM asset IDs, and does not implement the UI’s DAM association flow. Omit when editing ordinary product information. Supplying this field replaces all `related` relationships, including existing DAM associations, and clears legacy `linkedAssetIds`; `[]` clears the relationships. Positive integers up to 2147483647; at most 100 items."
+            "description": "Accepts internal FilePath IDs or explicit {\"damAssetId\":435627} references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied."
           },
           "id": {
             "type": "integer",
@@ -13458,7 +13487,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991,
-            "description": "DAM asset ID from assets-by-ids or upload-assets, never a FilePath ID."
+            "description": "ID of one DAM asset obtained from DAM asset APIs or the asset selector. Not a DAM library/folder ID, ProductLibrary ID, Product ID or internal FilePath ID. Positive safe integer up to 9007199254740991; never inferred from a bare numeric media entry."
           }
         }
       },
