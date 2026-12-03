@@ -1,19 +1,19 @@
 ## 快速接入
 
-Identifiers belong to separate namespaces, even when their numeric values happen to match. Do not use the term "product library ID" for an internal file reference.
+不同类型的 ID 使用独立的编号体系，即使数值相同也不能互换。内部文件引用 ID 不应称为“商品库 ID”。
 
-| Identifier | Meaning and source | Where to use it |
+| 标识符 | 含义与来源 | 使用位置 |
 | --- | --- | --- |
-| Product library ID (`ProductLibrary.id`) | Identifies the team's product collection, not a product or file | The API resolves the current library from authenticated team access; do not send it as a media ID |
-| Product ID (`Product.id`) | Returned by product reads and creation | Product operations such as `getProduct` and `updateProduct` use this as their top-level `id` |
-| Internal file reference ID (`FilePath.id`) | The `id` returned by `listAssets` / `getAsset`; scoped to the current product library | `coverAssetId`, `imageAssetIds`, or numeric entries in `relatedAssetIds` and custom image/file arrays |
-| DAM asset ID (`damAssetId`) | Identifies one asset in the MuseDAM asset library; obtained from DAM asset APIs or the asset selector | Explicit `{ "damAssetId": 435627 }` entries in `relatedAssetIds` or custom image/file arrays; never a bare number in those arrays |
-| DAM library or folder ID | Identifies a container in DAM, not a file | Never use it as `damAssetId` or an internal file reference ID |
-| Category icon ID (`CategoryIconAsset.id`) | Separate category-icon resource | `iconAssetId` only; not interchangeable with any media ID above |
+| 商品库 ID（`ProductLibrary.id`） | 标识团队的商品集合，不代表某个商品或文件 | 接口根据已认证的团队权限确定当前商品库，不要作为媒体 ID 传入 |
+| 商品 ID（`Product.id`） | 从商品查询或创建结果获取 | 用于 `getProduct`、`updateProduct` 等商品操作的顶层 `id` |
+| 内部文件引用 ID（`FilePath.id`） | `listAssets` / `getAsset` 返回的 `id`，属于当前商品库 | 用于 `coverAssetId`、`imageAssetIds`，或 `relatedAssetIds` 及自定义图片/附件数组中的数字项 |
+| DAM 素材 ID（`damAssetId`） | 标识 MuseDAM 素材库中的单个素材，从 DAM 素材接口或素材选择器获取 | 在 `relatedAssetIds` 或自定义图片/附件数组中使用显式 `{ "damAssetId": 435627 }` 对象，不要直接传数字 |
+| DAM 素材库或文件夹 ID | 标识 DAM 中的容器，不代表某个文件 | 不能作为 `damAssetId` 或内部文件引用 ID 使用 |
+| 分类图标 ID（`CategoryIconAsset.id`） | 独立的分类图标资源 | 仅用于 `iconAssetId`，不能与以上媒体 ID 互换 |
 
-`coverAssetId` and `imageAssetIds` accept internal file references only; they do not accept DAM reference objects. For example, `relatedAssetIds: [42]` refers to internal file 42, while `relatedAssetIds: [{ "damAssetId": 42 }]` refers to DAM asset 42. The server never guesses or converts between them. For DAM-backed media responses, use the explicit `damAssetId`; a null media `id` does not mean the product ID or library ID should be substituted.
+`coverAssetId` 和 `imageAssetIds` 只接受内部文件引用 ID，不接受 DAM 引用对象。例如，`relatedAssetIds: [42]` 表示内部文件 42，而 `relatedAssetIds: [{ "damAssetId": 42 }]` 表示 DAM 素材 42。服务端不会猜测或转换 ID 类型。读取 DAM 媒体时请使用明确返回的 `damAssetId`；媒体 `id` 为 null 时，不要用商品 ID 或商品库 ID 替代。
 
-Internal product, brand, category and file IDs are positive integers up to 2147483647. DAM asset IDs are positive safe integers up to 9007199254740991. Organization IDs (`orgId`) identify the authenticated organization, not the product library, a DAM library, or an asset; only trusted gateway callers supply that identity envelope.
+商品、品牌、分类和内部文件 ID 为不大于 2147483647 的正整数；DAM 素材 ID 为不大于 9007199254740991 的正安全整数。组织 ID（`orgId`）标识已认证的组织，不是商品库、DAM 素材库或素材 ID；仅可信网关调用方提供该身份信息。
 
 
 **业务模型与接口边界**：商品库管理商品、品牌、分类和信息模板；“关联素材”指商品与 DAM 素材库中素材的关联关系，不存在独立的“商品库素材”业务对象。界面从素材库选择素材，并保存来源（`provider`）与素材标识（`externalMaterialId`）。自定义图片/文件字段可使用下文的 `damAssetId` 引用素材库素材；不要把 `relatedAssetIds` 当作 DAM 素材 ID 列表。下文保留的 `listAssets` / `getAsset` 是现有实现的媒体文件引用查询接口，不是素材库搜索接口。
@@ -113,7 +113,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 | 字段 | 说明 |
 | --- | --- |
-| Numeric resource IDs | Internal IDs: positive integers up to `2147483647`. DAM asset IDs: positive safe integers up to `9007199254740991`. |
+| 数值型资源 ID | 内部资源 ID 为不大于 `2147483647` 的正整数；DAM 素材 ID 为不大于 `9007199254740991` 的正安全整数。 |
 | 模板、分组、字段、版本 ID | 字符串，原样保存，请勿假定为 UUID 格式。 |
 | 文件引用 ID | `listAssets` / `getAsset` 返回内部文件引用 ID，不是 DAM 素材 ID。 |
 | 分类 `iconAssetId` | 当前商品库中已有的分类图标资源 ID（不同于文件引用查询返回的 `id`；可从已有分类详情的 `iconAssetId` 获取复用）。 |
@@ -1579,7 +1579,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 <details id="template-pins-and-field-values">
 
-自定义 `image` / `file` 字段现在支持显式素材库引用：`[{"damAssetId":435627}]`。原有数字数组继续表示内部文件引用 ID，两种 ID 不会自动互换。服务端使用调用者在素材库中的权限查询素材，并按固定模板版本校验类型、大小和数量；不可访问或不存在的素材不会写入。`relatedAssetIds` also accepts explicit DAM references for the default Related assets field; see below.
+自定义 `image` / `file` 字段现在支持显式素材库引用：`[{"damAssetId":435627}]`。原有数字数组继续表示内部文件引用 ID，两种 ID 不会自动互换。服务端使用调用者在素材库中的权限查询素材，并按固定模板版本校验类型、大小和数量；不可访问或不存在的素材不会写入。默认“关联素材”字段也支持在 `relatedAssetIds` 中传入显式 DAM 素材引用，详见下文。
 <summary>模板版本与自定义字段</summary>
 
 商品创建时保存模板版本。读取 `templateDefinition` 解释 `templateFields`；后续模板变更或删除不影响这个版本，`updateProduct` 不能更换模板。`templateFields` 以固定版本中的自定义字段 `id` 为键（不支持传入系统字段 ID 或字段 `key`），更新时浅合并；省略的字段保持不变。
@@ -1674,8 +1674,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `id` | Integer or null | Internal FilePath ID; not a ProductLibrary ID or DAM asset ID. DAM-backed references may have `id: null`; use `damAssetId` when present. |
-| `damAssetId` | Integer | ID of one DAM asset, returned for DAM-backed custom media and default related assets. Use an explicit `{ "damAssetId": value }` reference to write it back. Not a DAM library/folder ID. |
+| `id` | 整数或 null | 内部 FilePath ID，不是商品库 ID 或 DAM 素材 ID。DAM 引用可能返回 `id: null`；返回 `damAssetId` 时请使用该字段。 |
+| `damAssetId` | 整数 | 单个 DAM 素材的 ID，用于引用 DAM 素材的自定义媒体和默认关联素材。写回时使用显式 `{ "damAssetId": value }` 对象；不是 DAM 素材库或文件夹 ID。 |
 | `name`、`mimeType` | 字符串或 null | 文件名、MIME 类型 |
 | `size` | 字符串或 null | 十进制字节数字符串（如 `"2048"`），非 JSON 数字 |
 | `width`、`height`、`duration` | 数字或 null | 媒体宽高尺寸和时长 |
@@ -1707,7 +1707,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | templateFields | Object | 以固定模板版本中的字段 ID 为键的自定义字段值，详见[模板版本与自定义字段](#template-pins-and-field-values)。 |
 | cover | Object | 商品封面，可为 null。嵌套字段：[封面媒体字段](#product-media-fields) |
 | images | List&lt;PublicAsset&gt; | 商品图片。嵌套字段：[媒体字段](#product-media-fields) |
-| relatedAssets | List&lt;PublicAsset&gt; | Related media. For DAM-backed references use each item's `damAssetId` in an explicit reference object; for internal files use its non-null `id`. Do not submit the entire response object as a write value. |
+| relatedAssets | List&lt;PublicAsset&gt; | 关联媒体。写回 DAM 引用时，将每项的 `damAssetId` 放入显式引用对象；内部文件使用非 null 的 `id`。不要将整个响应对象作为写入值提交。 |
 
 </details>
 
@@ -1960,7 +1960,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | templateFields | Object | 否 | 以所解析模板版本中的自定义字段 `id` 为键的字段值对象（详见[模板版本与自定义字段](#template-pins-and-field-values)）。未知或系统字段 ID 会被拒绝；即使是草稿也会校验字段类型与选项规则。`image`/`file` 字段使用素材库引用对象 `{"damAssetId":435627}` 或兼容的内部文件引用 ID 数组。 |
 | coverAssetId | Integer | 否 | 内部文件引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整数，最大 2147483647；imageAssetIds 最多 100 项。 |
 | imageAssetIds | List&lt;Integer&gt; | 否 | 内部文件引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整数，最大 2147483647；imageAssetIds 最多 100 项。 |
-| relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | No | Accepts internal FilePath IDs or explicit `{"damAssetId":435627}` references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied. |
+| relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | 否 | 默认“关联素材”字段，接受内部 FilePath ID 或显式 `{"damAssetId":435627}` 对象。数字项不代表 DAM 素材 ID。服务端按调用方凭据校验 DAM 访问权限，任一素材不可用时拒绝整次写入。传入数组会替换全部关联；省略时保留，传 [] 清空。不会上传或复制文件。 |
 
 **响应参数**： `200`，`result.data`：ProductDetail。 [字段说明](#fields-ProductDetail)
 
@@ -2444,7 +2444,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | templateFields | Object | 否 | 按固定模板版本中的自定义字段 `id` 浅合并；省略的字段保持不变（详见[模板版本与自定义字段](#template-pins-and-field-values)）。未知或系统字段 ID 会被拒绝；即使是草稿也会校验字段类型与选项规则。`image`/`file` 字段使用素材库引用对象 `{"damAssetId":435627}` 或兼容的内部文件引用 ID 数组。依据商品固定的模板版本进行校验，即使原模板已被删除。 |
 | coverAssetId | Integer | 否 | 内部文件引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整数，最大 2147483647；imageAssetIds 最多 100 项。 |
 | imageAssetIds | List&lt;Integer&gt; | 否 | 内部文件引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整数，最大 2147483647；imageAssetIds 最多 100 项。 |
-| relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | No | Accepts internal FilePath IDs or explicit `{"damAssetId":435627}` references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied. |
+| relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | 否 | 默认“关联素材”字段，接受内部 FilePath ID 或显式 `{"damAssetId":435627}` 对象。数字项不代表 DAM 素材 ID。服务端按调用方凭据校验 DAM 访问权限，任一素材不可用时拒绝整次写入。传入数组会替换全部关联；省略时保留，传 [] 清空。不会上传或复制文件。 |
 
 **响应参数**： `200`，`result.data`：ProductDetail。 [字段说明](#fields-ProductDetail)
 
@@ -2896,7 +2896,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **请求方式**： POST
 
-**接口描述**：列出当前 API Key 可访问的有效非文件夹内部文件引用（不检索 DAM 素材，也不查询商品）（按 `id` 升序排列）。仅返回预览地址（`previewUrl`），不返回原始文件下载链接。返回的 `id` 是内部文件引用，可用于现有图片/文件字段写入；`relatedAssetIds` accepts explicit `{ "damAssetId": value }` references for DAM associations.；分类图标使用独立资源 ID，品牌没有 `iconAssetId` 字段。本接口仅查询已有内部文件引用，不支持直接上传文件。
+**接口描述**：列出当前 API Key 可访问的有效非文件夹内部文件引用（不检索 DAM 素材，也不查询商品）（按 `id` 升序排列）。仅返回预览地址（`previewUrl`），不返回原始文件下载链接。返回的 `id` 是内部文件引用，可用于现有图片/文件字段写入；`relatedAssetIds` 支持使用显式 `{ "damAssetId": value }` 对象关联 DAM 素材；分类图标使用独立资源 ID，品牌没有 `iconAssetId` 字段。本接口仅查询已有内部文件引用，不支持直接上传文件。
 
 所需角色：editable 或 manage。
 
@@ -3425,14 +3425,14 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-## Default Related assets field
+## 默认“关联素材”字段
 
-The built-in Related assets field accepts explicit DAM references in `relatedAssetIds`:
+内置的“关联素材”字段支持在 `relatedAssetIds` 中传入显式 DAM 素材引用：
 
 ```json
 {"service":"updateProduct","id":35,"relatedAssetIds":[{"damAssetId":435627}]}
 ```
 
-`createProduct` accepts the same field. Numeric entries retain their internal FilePath-ID meaning and may be mixed with DAM references. The caller must have access to every DAM asset; a missing or inaccessible asset rejects the entire write. Duplicate references are collapsed in input order. Omit `relatedAssetIds` to preserve existing associations, or send `[]` to clear them. A supplied array replaces all related associations, including legacy links. No upload, file copy, or DAM synchronization is performed. The existing product, approval, and asset-group edit permissions apply.
+`createProduct` 也支持该字段。数字项仍表示内部 FilePath ID，可以与 DAM 引用对象混合使用。调用方必须能访问所有引用的 DAM 素材；任一素材不存在或不可访问时，整次写入会被拒绝。重复引用按输入顺序去重。省略 `relatedAssetIds` 保留原有关联，传 `[]` 清空；传入数组会替换全部关联素材，包括旧版链接。该操作不会上传、复制文件或同步 DAM 素材，仍受现有商品、审批和素材分组编辑权限约束。
 
-Responses return these references in `relatedAssets` with `damAssetId` and `id: null`. Metadata and links are refreshed under the current caller's DAM access; original links require download permission. Custom attachment fields in `templateFields` remain independent.
+响应在 `relatedAssets` 中返回这些引用，包含 `damAssetId`，且 `id: null`。读取时按当前调用方的 DAM 权限刷新元数据和链接；原文件链接需要下载权限。`templateFields` 中的自定义附件字段独立于该关联字段。
