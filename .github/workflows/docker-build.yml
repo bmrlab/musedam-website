@@ -53,6 +53,7 @@ jobs:
           name: docker-images
           path: /tmp/images.tar.gz
           retention-days: 1
+          compression-level: 0
 
   push-azure-app:
     needs: build
@@ -78,12 +79,26 @@ jobs:
           password: ${{ secrets.AZURE_REGISTRY_PASSWORD }}
 
       - name: Push Next.js app to Azure Container Registry
+        timeout-minutes: 25
         run: |
           docker tag musedam-website:local musecr.azurecr.cn/muse/musedam-website:${{ env.VERSION }}
           docker tag musedam-website:local musecr.azurecr.cn/muse/musedam-website:latest
+
+          push_with_retry() {
+            for attempt in 1 2 3 4 5 6; do
+              if timeout --signal=KILL 180 docker push "$1"; then
+                return 0
+              fi
+              echo "::warning::push of $1 stalled or failed on attempt $attempt, retrying"
+              sleep 10
+            done
+            echo "::error::push of $1 did not finish in 6 attempts"
+            return 1
+          }
+
           date -u '+Upload started at %Y-%m-%dT%H:%M:%SZ'
-          /usr/bin/time -p docker push musecr.azurecr.cn/muse/musedam-website:${{ env.VERSION }}
-          /usr/bin/time -p docker push musecr.azurecr.cn/muse/musedam-website:latest
+          push_with_retry "musecr.azurecr.cn/muse/musedam-website:${{ env.VERSION }}"
+          push_with_retry "musecr.azurecr.cn/muse/musedam-website:latest"
 
   push-azure-job:
     needs: build
@@ -109,12 +124,26 @@ jobs:
           password: ${{ secrets.AZURE_REGISTRY_PASSWORD }}
 
       - name: Push Jobs to Azure Container Registry
+        timeout-minutes: 25
         run: |
           docker tag musedam-website-job:local musecr.azurecr.cn/muse/musedam-website:${{ env.VERSION }}-job
           docker tag musedam-website-job:local musecr.azurecr.cn/muse/musedam-website:latest-job
+
+          push_with_retry() {
+            for attempt in 1 2 3 4 5 6; do
+              if timeout --signal=KILL 180 docker push "$1"; then
+                return 0
+              fi
+              echo "::warning::push of $1 stalled or failed on attempt $attempt, retrying"
+              sleep 10
+            done
+            echo "::error::push of $1 did not finish in 6 attempts"
+            return 1
+          }
+
           date -u '+Upload started at %Y-%m-%dT%H:%M:%SZ'
-          /usr/bin/time -p docker push musecr.azurecr.cn/muse/musedam-website:${{ env.VERSION }}-job
-          /usr/bin/time -p docker push musecr.azurecr.cn/muse/musedam-website:latest-job
+          push_with_retry "musecr.azurecr.cn/muse/musedam-website:${{ env.VERSION }}-job"
+          push_with_retry "musecr.azurecr.cn/muse/musedam-website:latest-job"
 
   deploy-azure:
     needs: [build, push-azure-app, push-azure-job]
