@@ -1,5 +1,9 @@
 import { anyone } from '@/access/anyone'
 import { authenticated } from '@/access/authenticated'
+import {
+    revalidateHelpLlmsAfterChange,
+    revalidateHelpLlmsAfterDelete,
+} from '@/hooks/revalidateHelpLlms'
 import { Banner } from '@/blocks/Banner/config'
 import { Code } from '@/blocks/Code/config'
 import { MediaBlock } from '@/blocks/MediaBlock/config'
@@ -33,6 +37,10 @@ export const HelpDocuments: CollectionConfig = {
         useAsTitle: 'title',
         group: 'Help Center',
         description: '管理帮助中心的文档文章',
+    },
+    hooks: {
+        afterChange: [revalidateHelpLlmsAfterChange],
+        afterDelete: [revalidateHelpLlmsAfterDelete],
     },
     fields: [
         {
