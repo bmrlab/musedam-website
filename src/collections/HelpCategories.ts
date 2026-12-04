@@ -1,5 +1,9 @@
 import { anyone } from '@/access/anyone'
 import { authenticated } from '@/access/authenticated'
+import {
+    revalidateHelpLlmsAfterChange,
+    revalidateHelpLlmsAfterDelete,
+} from '@/hooks/revalidateHelpLlms'
 import type { CollectionConfig } from 'payload'
 
 export const HelpCategories: CollectionConfig = {
@@ -14,6 +18,10 @@ export const HelpCategories: CollectionConfig = {
         useAsTitle: 'title',
         group: 'Help Center',
         description: '管理帮助中心的分类',
+    },
+    hooks: {
+        afterChange: [revalidateHelpLlmsAfterChange],
+        afterDelete: [revalidateHelpLlmsAfterDelete],
     },
     fields: [
         {
