@@ -18,6 +18,7 @@
 |-|-|-|-|
 | parentId | Long | 否 | 指定搜索目錄（不包括根目錄），包含所有子孫 |
 | needChildren | Boolean | 否 | 是否需要子級目錄下的素材，默認 false |
+| includeMemberAssetIds | Boolean | 否 | 在組合封面和飛書父文件上回傳有序的子素材 ID，預設為 false。 |
 | extensions | List&lt;String> | 否 | 文件類型擴展名 |
 | color | String | 否 | 顏色 |
 | areaThreshold | Integer | 否 | 顏色佔比，默認 20 |
@@ -125,6 +126,9 @@
 | downloadUrl | String | 下載路徑 |
 | source | Integer | 素材來源(1:網頁，2:上傳，3:複製) |
 | link | String | 網頁鏈接 |
+| materialType | Integer | 素材類型碼，可供程式判斷。 |
+| materialTypeName | String | 類型的簡體中文名稱，可直接顯示。 `0 单个文件`，`1 3D工程文件`，`2 视频切片`，`3 IngenOps画布`，`4 飞书文档` |
+| memberAssetIds | List&lt;Long> | 可直接傳給 `/assets-by-ids` 的子素材 ID 陣列。 |
 | extension | String | 文件後綴 |
 | duration | Long | 視頻時長 |
 | size | Long | 文件大小(KB) |
@@ -144,6 +148,10 @@
 | externalResourceRef | String | 外部資源引用；IngenOps 畫布為對應的 `workspace_ref`，無關聯時為 `null` |
 
 **外部關聯說明**：`externalApp` 與 `externalResourceRef` 是響應欄位，不是搜尋篩選參數。僅已關聯外部資源的素材返回關聯值；普通素材兩者為 `null`。IngenOps 畫布的 `externalApp` 為 `ingenops`，`externalResourceRef` 為對應的 `workspace_ref`。其他整合透過不同的 `externalApp` 區分。仍只返回目前使用者有權存取的素材。
+
+在 `POST /search-assets` 的請求本文中傳入 `{"includeMemberAssetIds":true}`。搜尋結果包含組合封面時，`memberAssetIds` 的第一項是封面本身的素材 ID，其後是依組內順序排列的子素材 ID。一般素材及單獨命中的非封面子素材會省略此欄位。
+
+具備高階飛書同步權益的團隊可取得飛書父文件目前已發布版本的子素材 ID。若有全文文案，全文文案排第一，其餘依內文順序排列。已發布版本沒有子素材時回傳 `[]`。`needChildren` 僅控制搜尋是否包含子目錄。
 
 ### 版權管理與授權有效期
 
