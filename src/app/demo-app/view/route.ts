@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { escapeHtml, getDemoViewer, loginRedirect, PAGE_HEADERS } from '../access'
+import { escapeHtml, PAGE_HEADERS, requireEnterpriseMember } from '../access'
 import { classifyDemo, moduleKey, releaseFor } from '../catalog'
 import { moduleIcon } from '../module-icons'
 import { getDemoLink, getModuleRelease, LINK_FILE_RE } from '../storage'
@@ -19,7 +19,8 @@ import {
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
-  if (!(await getDemoViewer())) return loginRedirect(request)
+  const denied = await requireEnterpriseMember(request)
+  if (denied) return denied
   const path = request.nextUrl.searchParams.get('path') ?? ''
   const segments = parsePath(path)
   if (

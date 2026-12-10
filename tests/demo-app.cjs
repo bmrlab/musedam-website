@@ -10,7 +10,7 @@ const ts = require('typescript')
 const root = path.resolve(__dirname, '..')
 const dir = path.join(root, 'src/app/demo-app')
 const identity = new AsyncLocalStorage()
-const sales = { isSale: true, businessRoles: ['muse'] }
+const sales = { isSale: true, businessRoles: ['muse'], isEnterpriseUser: true }
 const originalLoad = Module._load
 Module._load = function (request, parent, ...rest) {
   if (request === '@/utilities/auth')
@@ -209,12 +209,15 @@ async function tests() {
     syntax(await response.text())
   }
   const rawPath = '门店巡检 Agent 演示 v2.html'
+  const rawArgs = [
+    request('/demo-app/' + encodeURIComponent(rawPath) + '?v1only=1'),
+    { params: Promise.resolve({ path: [rawPath] }) },
+  ]
+  const guest = { isSale: true, businessRoles: ['muse'], isEnterpriseUser: false }
   for (const method of ['GET', 'HEAD']) {
-    const response = await identity.run(null, () =>
-      raw[method](request('/demo-app/' + encodeURIComponent(rawPath) + '?v1only=1'), {
-        params: Promise.resolve({ path: [rawPath] }),
-      }),
-    )
+    assert.equal((await identity.run(null, () => raw[method](...rawArgs))).status, 302)
+    assert.equal((await identity.run(guest, () => raw[method](...rawArgs))).status, 403)
+    const response = await raw[method](...rawArgs)
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('Content-Disposition'), 'inline')
     assert.match(response.headers.get('Content-Type'), /text\/html; charset=utf-8/)
@@ -234,10 +237,24 @@ async function tests() {
     assert.equal(
       (await identity.run(null, () => raw.GET(request(), { params: Promise.resolve({ path }) })))
         .status,
+      302,
+    )
+    assert.equal(
+      (await raw.GET(request(), { params: Promise.resolve({ path }) })).status,
       404,
     )
   }
-  assert.equal((await identity.run(null, () => viewer.GET(request()))).status, 302)
+  const anonView = await identity.run(null, () => viewer.GET(request()))
+  assert.equal(anonView.status, 302)
+  assert.match(anonView.headers.get('location') ?? '', /\/auth/)
+  assert.equal(
+    (
+      await identity.run(guest, () =>
+        viewer.GET(request('/demo-app/view?path=' + encodeURIComponent(rawPath))),
+      )
+    ).status,
+    403,
+  )
   const unsafePath = await viewer.GET(request('/demo-app/view?path=../a.html'))
   assert.equal(unsafePath.status, 400)
   const view = await viewer.GET(

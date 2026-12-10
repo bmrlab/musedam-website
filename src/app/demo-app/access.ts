@@ -52,6 +52,18 @@ export function loginRedirect(request: NextRequest) {
   return NextResponse.redirect(login, 302)
 }
 
+/**
+ * 带标题查看器与独立原型：已登录，且为企业版成员。
+ * 与帮助文档企业专属专题一致，看会话 isEnterpriseUser（任一团队 orgFeeType 为企业版）。
+ * 未登录跳转登录；已登录但不是企业版成员返回 403。通过时返回 null。
+ */
+export async function requireEnterpriseMember(request: NextRequest) {
+  const user = await getDemoViewer()
+  if (!user) return loginRedirect(request)
+  if (!user.isEnterpriseUser) return forbiddenResponse('当前页面仅限企业版成员访问。')
+  return null
+}
+
 /** 已登录但没有所需权限。 */
 export function forbiddenResponse(message = '仅【Muse】销售或【POD】销售可访问 Demo 列表。') {
   const html = `<!DOCTYPE html>

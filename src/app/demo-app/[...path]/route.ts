@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { requireEnterpriseMember } from '../access'
 import { getDemoFile, isSafeSegment, LINK_FILE_RE } from '../storage'
 
 /** 回退源：oss://musedam-assets/public/testAssets/Demo HTML/ */
@@ -110,7 +111,9 @@ function resolveContentType(sourceType: string | null, filename: string) {
 }
 
 async function serveDemo(request: NextRequest, path: string[]) {
-  // 独立原型允许持链接匿名浏览；不开放归档包、文档等下载文件。
+  const denied = await requireEnterpriseMember(request)
+  if (denied) return denied
+  // 已登录的企业版成员可查看；不开放归档包、文档等下载文件。
   if (!path.length || !path.every(isSafeSegment))
     return new NextResponse('Demo not found', { status: 404 })
   const requested = path.at(-1) ?? ''
