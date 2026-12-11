@@ -272,7 +272,7 @@ When `result.success` is `false`, `result.code` may be:
      * Initial list filters, matching the homepage filter bar. Users can still change filters in the selector.
      */
     filters?: {
-      types?: EAssetType[];
+      types?: Array<EAssetType | 'feishu' | 'wechat'>;
       extensions?: string[];
       size?: {
         min?: number;
@@ -288,6 +288,26 @@ When `result.success` is `false`, `result.code` may be:
     };
   }
   ```
+
+**Filtering Feishu documents and WeChat Official Account articles**
+
+`filters.types` supports these web subtypes in addition to the existing types:
+
+| Value | Matches |
+| --- | --- |
+| `feishu` | Standalone Feishu documents; excludes child assets such as embedded images and ordinary DOCX files |
+| `wechat` | WeChat Official Account articles (`crx`); excludes ordinary `url` web pages |
+
+```javascript
+{
+  filters: { types: ['feishu', 'wechat'] }
+}
+```
+
+Pass either subtype alone or combine them with existing types such as `image` and `video`. Multiple types use OR matching. The existing `url` type continues to filter by the `url` and `crx` extensions; explicitly pass `feishu` for Feishu documents. Passing `args.types` directly is also supported.
+
+`feishu` and `wechat` are list filter values for `filters.types` (or `args.types`), not values of the returned asset `type`. Do not use them directly in `allowedTypes` or `dataLimit.type`. These filters apply when opening the selector and users can change them inside it. Initial selections are filtered using the preset conditions.
+
 - **result.data type**:
 
   ```typescript
