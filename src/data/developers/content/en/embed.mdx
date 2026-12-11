@@ -248,7 +248,7 @@ Any other action returns `result.code = "forbidden"` immediately. Use the `*-clo
 | Value | Matches |
 | --- | --- |
 | `feishu` | Standalone Feishu documents; excludes child assets such as embedded images and ordinary DOCX files |
-| `wechat` | WeChat Official Account articles (`crx`); excludes ordinary `url` web pages |
+| `wechat` | Standalone WeChat Official Account articles; excludes ordinary `url` pages and legacy `crx` web assets |
 
 ```javascript
 {
@@ -256,7 +256,7 @@ Any other action returns `result.code = "forbidden"` immediately. Use the `*-clo
 }
 ```
 
-Pass either subtype alone or combine them with existing types such as `image` and `video`. Multiple types use OR matching. The existing `url` type continues to filter by the `url` and `crx` extensions; explicitly pass `feishu` for Feishu documents. Passing `args.types` directly is also supported.
+Pass either subtype alone or combine them with existing types such as `image` and `video`. Multiple types use OR matching. The existing `url` type continues to filter by the `url` and `crx` extensions. Use `feishu` and `wechat` for standalone Feishu documents and WeChat Official Account articles respectively. Passing `args.types` directly is also supported.
 
 `feishu` and `wechat` are list filter values for `filters.types` (or `args.types`), not values of the returned asset `type`. Do not use them directly in `allowedTypes` or `dataLimit.type`. These filters apply when opening the selector and users can change them inside it. Initial selections are filtered using the preset conditions.
 

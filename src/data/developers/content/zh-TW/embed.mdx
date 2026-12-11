@@ -248,7 +248,7 @@ https://musedam.cc/outer/embed?code={code}&theme=light
 | 類型值 | 篩選範圍 |
 | --- | --- |
 | `feishu` | 飛書獨立文件，不包含文件內的圖片等子素材，也不包含一般 DOCX 檔案 |
-| `wechat` | 公眾號文章（`crx`），不包含一般 `url` 網頁 |
+| `wechat` | 公眾號獨立文章，不包含一般 `url` 網頁或歷史 `crx` 網頁素材 |
 
 ```javascript
 {
@@ -256,7 +256,7 @@ https://musedam.cc/outer/embed?code={code}&theme=light
 }
 ```
 
-可只傳其中一種，也可與 `image`、`video` 等原有類型組合，多個類型取聯集。原有 `url` 仍按 `url`、`crx` 副檔名篩選，飛書文件請明確傳入 `feishu`。也相容直接傳入 `args.types`。
+可只傳其中一種，也可與 `image`、`video` 等原有類型組合，多個類型取聯集。原有 `url` 仍按 `url`、`crx` 副檔名篩選；飛書獨立文件和公眾號獨立文章分別使用 `feishu`、`wechat`。也相容直接傳入 `args.types`。
 
 `feishu`、`wechat` 是清單篩選參數，僅用於 `filters.types`（或 `args.types`），不是素材回傳的 `type` 值；請勿直接用於 `allowedTypes` 或 `dataLimit.type`。這些條件只在開啟時預設，使用者仍可在選擇器內修改；初始已選素材按預設條件篩選。
 
