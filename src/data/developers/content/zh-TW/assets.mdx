@@ -369,6 +369,44 @@ curl --request POST 'https://open.musedam.cc/api/muse/upload-pending-inbound-ass
 - 未開啟待入庫時，服務內部拋出 `PENDING_INBOUND_NOT_ENABLED`（`30076`）。開放閘道按現有統一例外格式回傳 `code=MB100005`，`message` 包含“团队待入库功能未开启”。不要將內部錯誤碼 `30076` 當作公開網路回應的固定 `code`。
 - 回傳的 ID 可用於 `POST /pending-inbound-confirm` 後續確認入庫。確認操作沿用其權限、中繼資料和自動化流程；本上傳介面只建立待入庫記錄。
 
+### 建立外部應用程式畫布卡片
+
+`POST /create-external-asset`
+
+在指定資料夾建立畫布卡片，連結既有的 IngenOps 工作區。此操作不會建立新工作區。
+
+| 欄位 | 類型 | 必填 | 說明 |
+|-|-|-|-|
+| folderId | Long | 是 | 目前團隊既有的資料夾 ID，不支援需要審批才能加入的資料夾 |
+| userId | Long | 是 | 卡片擁有者的使用者 ID。該使用者須為目前團隊成員，並具有目標資料夾的上傳權限 |
+| name | String | 是 | 卡片名稱，最多 512 個字元 |
+| externalApp | String | 是 | 目前僅支援 `ingenops` |
+| externalResourceRef | String | 是 | IngenOps 工作區的 `workspace_ref`，最多 36 個字元 |
+| thumbnailUrl | String | 否 | 初始縮圖的 HTTPS 網址，支援 JPEG、PNG、WebP、GIF，最大 5 MB。下載失敗不影響卡片建立 |
+
+**請求範例**
+
+```bash
+curl --request POST 'https://open.musedam.cc/api/muse/create-external-asset' \
+  --header 'Authorization: Bearer your_api_key' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "folderId": 10001,
+    "userId": 77,
+    "name": "Campaign",
+    "externalApp": "ingenops",
+    "externalResourceRef": "6f1c2b7e-4c2a-4f3a-9c1d-0a9b8e7d6c5b"
+  }'
+```
+
+**回應**中，`result` 包含素材 ID（`assetId`）、`name`、`externalApp`、`externalResourceRef` 和布林值 `created`。
+
+- `created=true` 表示此次建立了新卡片。
+- 同一團隊重複提交相同的 `externalApp` 和 `externalResourceRef` 時，會回傳原卡片的 ID 和名稱，`created=false`。若目標資料夾中尚無此卡片，驗證 `userId` 的上傳權限後會將卡片加入該資料夾，原資料夾中的卡片仍會保留。
+- 若該參照已由其他團隊使用，請求會回傳衝突錯誤。
+
+可用 `assetId` 呼叫 `/assets-by-ids` 查詢卡片，也可在[素材檢索](./search)中同時傳入 `extensions: ["ingenops"]` 和 `currentUserId`。
+
 ## 素材下載
 
 素材下載不需要單獨的接口，可以通過以下兩種方式獲取素材下載鏈接：

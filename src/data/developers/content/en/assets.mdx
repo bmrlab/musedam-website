@@ -369,6 +369,44 @@ If the file is already in the current asset bucket, replace `url` with `"storePa
 - When pending inbound is disabled, the service raises `PENDING_INBOUND_NOT_ENABLED` (`30076`) internally. The Open API gateway uses its existing error format with `code=MB100005` and a message explaining that pending inbound is disabled. Do not expect the internal code `30076` as the public response's fixed `code`.
 - Use the returned IDs with `POST /pending-inbound-confirm` for later inbound confirmation. That operation retains its own permission, metadata and automation behavior; this upload endpoint only creates pending inbound records.
 
+### Create an external app canvas card
+
+`POST /create-external-asset`
+
+Create a canvas card in a folder and link it to an existing IngenOps workspace. This operation does not create a workspace.
+
+| Field | Type | Required | Description |
+|-|-|-|-|
+| folderId | Long | Yes | ID of an existing team folder. Folders that require approval to add assets are unsupported. |
+| userId | Long | Yes | ID of the card owner. This user must belong to the current team and have upload permission in the target folder. |
+| name | String | Yes | Card name, up to 512 characters |
+| externalApp | String | Yes | Currently only `ingenops` is supported |
+| externalResourceRef | String | Yes | IngenOps `workspace_ref`, up to 36 characters |
+| thumbnailUrl | String | No | HTTPS URL of the initial thumbnail. JPEG, PNG, WebP and GIF are supported up to 5 MB. A failed download does not prevent card creation. |
+
+**Request example**
+
+```bash
+curl --request POST 'https://open.musedam.cc/api/muse/create-external-asset' \
+  --header 'Authorization: Bearer your_api_key' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "folderId": 10001,
+    "userId": 77,
+    "name": "Campaign",
+    "externalApp": "ingenops",
+    "externalResourceRef": "6f1c2b7e-4c2a-4f3a-9c1d-0a9b8e7d6c5b"
+  }'
+```
+
+The **response** includes the asset ID (`assetId`), `name`, `externalApp`, `externalResourceRef` and the Boolean `created` in `result`.
+
+- `created=true` indicates a new card.
+- Reusing the same `externalApp` and `externalResourceRef` within a team returns the original card ID and name with `created=false`. If the card is missing from the target folder, MuseDAM checks the upload permission of `userId` and adds the card there without removing it from its original folder.
+- A reference already used by another team returns a conflict error.
+
+Retrieve the card by its `assetId` using `/assets-by-ids`, or pass both `extensions: ["ingenops"]` and `currentUserId` to [asset search](./search).
+
 ## Download assets
 
 Asset downloads do not require a separate endpoint. Obtain a download link in either of these ways:
