@@ -224,13 +224,15 @@ curl --location --request POST 'https://open.musedam.cc/api/muse/search-folders'
 |-|-|-|-|
 | name | String | 是 | 文件夾名稱，不能為空 |
 | parentFolderId | Long | 是 | 父文件夾ID，必須大於0。創建的文件夾將作為該父文件夾的子文件夾 |
+| userId | Long | 否 | 新建文件夾的所有者 ID，預設為團隊所有者 |
 
 請求示例：
 
 ```json
 {
     "name": "新文件夹",
-    "parentFolderId": 1234567890
+    "parentFolderId": 1234567890,
+    "userId": 77
 }
 ```
 
@@ -242,7 +244,8 @@ curl --location --request POST 'https://open.musedam.cc/api/muse/create-folder' 
 --header 'Content-Type: application/json' \
 --data-raw '{
     "name": "新文件夹",
-    "parentFolderId": 1234567890
+    "parentFolderId": 1234567890,
+    "userId": 77
 }'
 ```
 
@@ -272,7 +275,7 @@ curl --location --request POST 'https://open.musedam.cc/api/muse/create-folder' 
 注意事項：
 
 - 父文件夾必須存在，否則會返回錯誤
-- 創建人默認為當前團隊所有者用戶ID
+- 省略 `userId`、傳入 `null` 或指定團隊所有者時，文件夾歸團隊所有者，無需驗證創建權限。指定其他成員時，該成員必須屬於當前團隊，並有權在目標位置創建文件夾。
 - 文件夾狀態默認為團隊內協作
 
 ### 批量創建文件夾樹
@@ -281,13 +284,14 @@ curl --location --request POST 'https://open.musedam.cc/api/muse/create-folder' 
 
 **請求方式**：POST
 
-**接口描述**：在指定父文件夾下一次性創建完整子樹。同級已存在同名文件夾時自動改名為 name (2)、name (3)…。創建人默認為團隊所有者；協作者從父文件夾繼承。
+**接口描述**：在指定父文件夾下一次性創建完整子樹。同級已存在同名文件夾時自動改名為 name (2)、name (3)…。所有新建文件夾歸同一成員所有，並繼承父文件夾的協作者。
 
 **請求參數**：
 
 | 字段名 | 類型 | 必填 | 說明 |
 |-|-|-|-|
 | parentFolderId | Long | 是 | 父文件夾 ID；>0 掛到該文件夾下，0 表示團隊根目錄 |
+| userId | Long | 否 | 整棵新建子樹的所有者 ID，預設值和權限要求與創建單個文件夾相同 |
 | nodes | List&lt;Node> | 是 | 待創建子樹根節點列表 |
 
 **Node**：
@@ -313,6 +317,7 @@ curl --location --request POST 'https://open.musedam.cc/api/muse/create-folder-t
 --header 'Content-Type: application/json' \
 --data-raw '{
   "parentFolderId": 123,
+  "userId": 77,
   "nodes": [
     {
       "name": "项目素材",
@@ -324,3 +329,60 @@ curl --location --request POST 'https://open.musedam.cc/api/muse/create-folder-t
   ]
 }'
 ```
+
+## 修改文件夾下素材的所有者
+
+**接口路徑**：`/change-folder-material-owner`
+
+**請求方式**：POST
+
+將指定文件夾及所有子文件夾中的素材轉給同一名團隊成員。轉移後，素材的 `materialId` 保持不變。
+
+| 字段名 | 類型 | 必填 | 說明 |
+|-|-|-|-|
+| folderId | Long | 是 | 起始文件夾 ID |
+| userId | Long | 是 | 新所有者的用戶 ID，必須是當前團隊成員 |
+| syncFolderOwner | Boolean | 否 | 預設為 `false`，僅修改素材所有者。傳 `true` 時同時修改該文件夾及所有子文件夾的所有者 |
+
+```bash
+curl --location --request POST 'https://open.musedam.cc/api/muse/change-folder-material-owner' \
+--header 'Authorization: Bearer YOUR_API_KEY' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+  "folderId": 123,
+  "userId": 77,
+  "syncFolderOwner": false
+}'
+```
+
+任務非同步執行。提交成功後，用返回的 `result.taskId`（Long）查詢進度和結果。
+
+### 查詢所有者修改任務
+
+**接口路徑**：`/change-folder-material-owner-task`
+
+**請求方式**：POST
+
+| 字段名 | 類型 | 必填 | 說明 |
+|-|-|-|-|
+| taskId | Long | 是 | 提交任務返回的任務 ID |
+
+```bash
+curl --location --request POST 'https://open.musedam.cc/api/muse/change-folder-material-owner-task' \
+--header 'Authorization: Bearer YOUR_API_KEY' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+  "taskId": 123456
+}'
+```
+
+| 字段名 | 類型 | 說明 |
+|-|-|-|
+| result.taskId | Long | 任務 ID |
+| result.status | String | `WAITING` 等待中、`RUNNING` 執行中、`SUCCESS` 成功、`FAILED` 失敗 |
+| result.progress | Integer | 任務進度（0–100） |
+| result.materialTotal | Integer | 文件夾及子文件夾中的素材總數 |
+| result.materialChanged | Integer | 實際轉移的素材數，不含原本就屬於該成員的素材 |
+| result.folderTotal | Integer | 需要轉移的文件夾數，未同步文件夾時為 0 |
+| result.folderChanged | Integer | 實際轉移的文件夾數 |
+| result.failReason | String | 失敗原因，成功時為空 |

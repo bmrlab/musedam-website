@@ -224,13 +224,15 @@ Example response:
 |-|-|-|-|
 | name | String | Yes | Folder name; cannot be empty |
 | parentFolderId | Long | Yes | Parent folder ID, greater than 0. The new folder is created inside this folder |
+| userId | Long | No | Owner ID for the new folder. Defaults to the team owner |
 
 Request example:
 
 ```json
 {
     "name": "New folder",
-    "parentFolderId": 1234567890
+    "parentFolderId": 1234567890,
+    "userId": 77
 }
 ```
 
@@ -242,7 +244,8 @@ curl --location --request POST 'https://open.musedam.ai/api/muse/create-folder' 
 --header 'Content-Type: application/json' \
 --data-raw '{
     "name": "New folder",
-    "parentFolderId": 1234567890
+    "parentFolderId": 1234567890,
+    "userId": 77
 }'
 ```
 
@@ -272,7 +275,7 @@ Example response:
 Notes:
 
 - The parent folder must exist; otherwise, an error is returned.
-- The creator defaults to the current team owner's user ID.
+- If you omit `userId`, pass `null`, or specify the team owner, the team owner owns the folder and no creation permission check applies. Any other user must belong to the current team and have permission to create folders at the target location.
 - The folder defaults to team collaboration status.
 
 ### Create a folder tree
@@ -281,13 +284,14 @@ Notes:
 
 **Method**: POST
 
-**Description**: Create an entire subtree under a parent folder in one request. Duplicate sibling names are automatically renamed to name (2), name (3), and so on. The creator defaults to the team owner; collaborators are inherited from the parent folder.
+**Description**: Create an entire subtree under a parent folder in one request. Duplicate sibling names are automatically renamed to name (2), name (3), and so on. All new folders share the same owner and inherit collaborators from the parent folder.
 
 **Request parameters**:
 
 | Field | Type | Required | Description |
 |-|-|-|-|
 | parentFolderId | Long | Yes | Parent folder ID; >0 creates under that folder, while 0 uses the team root |
+| userId | Long | No | Owner ID for the entire new subtree. The same default and permissions apply as for a single folder |
 | nodes | List&lt;Node> | Yes | Root nodes of the subtree to create |
 
 **Node**：
@@ -313,6 +317,7 @@ curl --location --request POST 'https://open.musedam.ai/api/muse/create-folder-t
 --header 'Content-Type: application/json' \
 --data-raw '{
   "parentFolderId": 123,
+  "userId": 77,
   "nodes": [
     {
       "name": "Project assets",
@@ -324,3 +329,60 @@ curl --location --request POST 'https://open.musedam.ai/api/muse/create-folder-t
   ]
 }'
 ```
+
+## Change asset ownership in a folder
+
+**Endpoint**: `/change-folder-material-owner`
+
+**Method**: POST
+
+Transfer all assets in the specified folder and its subfolders to one team member. Each asset keeps its original `materialId`.
+
+| Field | Type | Required | Description |
+|-|-|-|-|
+| folderId | Long | Yes | ID of the starting folder |
+| userId | Long | Yes | User ID of the new owner, who must belong to the current team |
+| syncFolderOwner | Boolean | No | Defaults to `false` for assets only. Set to `true` to also transfer the folder and all its subfolders |
+
+```bash
+curl --location --request POST 'https://open.musedam.ai/api/muse/change-folder-material-owner' \
+--header 'Authorization: Bearer YOUR_API_KEY' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+  "folderId": 123,
+  "userId": 77,
+  "syncFolderOwner": false
+}'
+```
+
+The transfer runs asynchronously. Use the returned `result.taskId` (Long) to check progress and results.
+
+### Check the ownership change task
+
+**Endpoint**: `/change-folder-material-owner-task`
+
+**Method**: POST
+
+| Field | Type | Required | Description |
+|-|-|-|-|
+| taskId | Long | Yes | Task ID returned on submission |
+
+```bash
+curl --location --request POST 'https://open.musedam.ai/api/muse/change-folder-material-owner-task' \
+--header 'Authorization: Bearer YOUR_API_KEY' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+  "taskId": 123456
+}'
+```
+
+| Field | Type | Description |
+|-|-|-|
+| result.taskId | Long | Task ID |
+| result.status | String | `WAITING`, `RUNNING`, `SUCCESS`, or `FAILED` |
+| result.progress | Integer | Progress as a percentage (0–100) |
+| result.materialTotal | Integer | Total assets in the folder and its subfolders |
+| result.materialChanged | Integer | Assets transferred, excluding those already owned by the target member |
+| result.folderTotal | Integer | Folders requiring transfer. Zero when `syncFolderOwner` is `false` |
+| result.folderChanged | Integer | Folders transferred |
+| result.failReason | String | Reason for failure. Empty on success |
