@@ -33,20 +33,24 @@ export function FormSingleSelect<T extends number>({
   placeholder,
   options,
   dark,
+  id,
+  required,
   onChange,
 }: {
   value: T | undefined
   placeholder: string
   options: Option<T>[]
   dark?: boolean
+  id?: string
+  required?: boolean
   onChange: (value: T) => void
 }) {
   return (
     <Select
-      value={value !== undefined ? String(value) : undefined}
+      value={value === undefined ? '' : String(value)}
       onValueChange={(v) => onChange(Number(v) as T)}
     >
-      <SelectTrigger className={getTriggerClass(dark)}>
+      <SelectTrigger id={id} aria-required={required} className={getTriggerClass(dark)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent className={getContentClass(dark)} position="popper">

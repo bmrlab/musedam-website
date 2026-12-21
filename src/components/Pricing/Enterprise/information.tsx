@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useId } from "react";
 import { Trans } from 'react-i18next';
 import { useInformationTranslation } from '@/app/i18n/client';
 import { cn, twx } from "@/utilities/cn";
@@ -8,6 +8,7 @@ import Image from 'next/image'
 import ContactUsDialog from "../ContactUsDialog";
 import { useToast } from '@/hooks/use-toast'
 import {
+    annualBudgetOptions,
     EAssetManagement,
     EExpectTime,
     EIndustry,
@@ -38,10 +39,12 @@ export const Information = ({ inNewPage, dark, from }: { inNewPage?: boolean, da
     const { t } = useInformationTranslation();
     const { language } = useLanguage()
     const isEn = language === 'en-US'
+    const annualBudgetId = useId()
     const { toast } = useToast()
     const getUrl = (fileName: string) => dark ? `/assets/Enterprise/Home/dark/${fileName}` : `/assets/Enterprise/Home/${fileName}`
     const [open, setOpen] = useState(false)
     const [submitting, setSubmitting] = useState(false)
+    const pendingSubmission = useRef<{ payload: string; id: string } | null>(null)
     const isMobile = useIsMobile()
     const componentRef = useRef<HTMLDivElement>(null)
     const hasTracked = useRef<boolean>(false)
@@ -99,6 +102,7 @@ export const Information = ({ inNewPage, dark, from }: { inNewPage?: boolean, da
         interestedFeatures: [] as EInterestedFeature[],
         teamSize: undefined as EOrgSize | undefined,
         expectTime: undefined as EExpectTime | undefined,
+        annualBudget: undefined as number | undefined,
         wechat: "",
         companyEmail: "",
         entrance: ""
@@ -158,9 +162,15 @@ export const Information = ({ inNewPage, dark, from }: { inNewPage?: boolean, da
         { label: t('form.expect.notSure'), value: EExpectTime.NOT_SURE },
     ];
 
+    const annualBudgets = annualBudgetOptions.map((option, index) => ({
+        value: index + 1,
+        label: isInChina ? (isEn ? option.en : option.zh) : option.usd,
+    }));
+
     const hasSurveyFields = (form: typeof formData) =>
         form.industry !== undefined
         && form.purchasingRole !== undefined
+        && form.annualBudget !== undefined
         && form.assetManagement.length >= 1
         && form.interestedFeatures.length >= 1;
 
@@ -174,6 +184,7 @@ export const Information = ({ inNewPage, dark, from }: { inNewPage?: boolean, da
     const isDisabled = getIsDisabled(formData, !isInChina);
     const handleSubmit = async (e?: React.FormEvent) => {
         if (e) e.preventDefault();
+        if (submitting) return;
         if (isDisabled) {
             toast({ duration: 2000, description: t('form.required') });
             return;
@@ -187,7 +198,7 @@ export const Information = ({ inNewPage, dark, from }: { inNewPage?: boolean, da
         setSubmitting(true)
         try {
             const {
-                name, email, company, position, teamSize, expectTime, phone, companyEmail, wechat,
+                name, email, company, position, teamSize, expectTime, annualBudget, phone, companyEmail, wechat,
                 industry, purchasingRole, assetManagement, interestedFeatures,
             } = formData;
             const industryLabel = industries.find(i => i.value === industry)!.label;
@@ -199,7 +210,7 @@ export const Information = ({ inNewPage, dark, from }: { inNewPage?: boolean, da
                 .filter(o => interestedFeatures.includes(o.value))
                 .map(o => o.label);
             const submitData = {
-                name, company, position, teamSize, expectTime, entrance: from,
+                name, company, position, teamSize, expectTime, annualBudget, entrance: from,
                 industry, purchasingRole, assetManagement, interestedFeatures,
             };
             const updateUserInfo = {
@@ -230,10 +241,14 @@ export const Information = ({ inNewPage, dark, from }: { inNewPage?: boolean, da
             } else {
                 submitData['email'] = email
             }
+            const payload = JSON.stringify(submitData)
+            if (pendingSubmission.current?.payload !== payload) {
+                pendingSubmission.current = { payload, id: crypto.randomUUID() }
+            }
             const res = await fetch('/api/feishu/book-demo', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(submitData),
+                body: JSON.stringify({ ...submitData, submissionId: pendingSubmission.current.id }),
             })
             const data = await res.json()
             if (!data.success || (data.data && data.data.code !== 0)) {
@@ -273,6 +288,7 @@ export const Information = ({ inNewPage, dark, from }: { inNewPage?: boolean, da
             }
 
             setOpen(true);
+            pendingSubmission.current = null;
             setFormData({
                 name: "",
                 email: "",
@@ -285,6 +301,7 @@ export const Information = ({ inNewPage, dark, from }: { inNewPage?: boolean, da
                 interestedFeatures: [],
                 teamSize: undefined,
                 expectTime: undefined,
+                annualBudget: undefined,
                 companyEmail: "",
                 wechat: "",
                 entrance: ""
@@ -510,6 +527,21 @@ export const Information = ({ inNewPage, dark, from }: { inNewPage?: boolean, da
                                 </button>
                             ))}
                         </div> */}
+                        </div>
+                        <div className="col-span-2">
+                            <FormLabel htmlFor={annualBudgetId}>
+                                {baseCount + 7}{'. '}{t('form.annualBudget.label')}{' '}
+                                <span aria-hidden="true" className={dark ? 'text-red-400' : 'text-red-600'}>*</span>
+                            </FormLabel>
+                            <FormSingleSelect
+                                id={annualBudgetId}
+                                required
+                                value={formData.annualBudget}
+                                placeholder={t('form.annualBudget.placeholder')}
+                                options={annualBudgets}
+                                dark={dark}
+                                onChange={(value) => handleChange('annualBudget', value)}
+                            />
                         </div>
                         <div className="col-span-2 mt-[10px]">
                             <button

@@ -80,6 +80,15 @@ export enum EInterestedFeature {
 
 export const emailSchema = z.string().email()
 
+export const annualBudgetOptions = [
+  { zh: '6–10 万', en: 'RMB 60k–100k', usd: 'USD 20k–30k' },
+  { zh: '10–20 万', en: 'RMB 100k–200k', usd: 'USD 30k–50k' },
+  { zh: '20–50 万', en: 'RMB 200k–500k', usd: 'USD 50k–80k' },
+  { zh: '50–100 万', en: 'RMB 500k–1M', usd: 'USD 80k–150k' },
+  { zh: '100–200 万', en: 'RMB 1M–2M', usd: 'USD 150k–300k' },
+  { zh: '200 万+', en: 'RMB 2M+', usd: 'USD 300k+' },
+]
+
 export function isValidEmail(value: string): boolean {
   return emailSchema.safeParse(value).success
 }
@@ -92,8 +101,9 @@ export const bookDemoFormSchema = z.object({
   position: z.string().max(200).optional().nullable(),
   wechat: z.string().max(400).optional().nullable(),
   companyEmail: z.string().max(200).optional().nullable(),
-  teamSize: z.nativeEnum(EOrgSize).transform((value) => Number(value)),
-  expectTime: z.nativeEnum(EExpectTime).transform((value) => Number(value)),
+  teamSize: z.nativeEnum(EOrgSize),
+  expectTime: z.nativeEnum(EExpectTime),
+  annualBudget: z.number().int().min(1).max(annualBudgetOptions.length).optional(),
   industry: z.nativeEnum(EIndustry).transform((value) => Number(value)),
   purchasingRole: z.nativeEnum(EPurchasingRole).transform((value) => Number(value)),
   assetManagement: z
@@ -105,6 +115,7 @@ export const bookDemoFormSchema = z.object({
     .min(1)
     .transform((values) => values.map((v) => Number(v))),
   entrance: z.string().optional().nullable(),
+  submissionId: z.string().uuid().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i).optional(),
 })
 
 type FormData = z.infer<typeof bookDemoFormSchema>
@@ -180,59 +191,173 @@ const _getFeishuAuth = () => {
   }>('https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal', {
     app_id: env.MUSE_FEISHU_APP_ID,
     app_secret: env.MUSE_FEISHU_APP_SECRET,
-  })
+  }, { timeout: 10_000 })
 }
 
-function _teamFormToFields(data: z.infer<typeof bookDemoFormSchema>): Record<string, any> {
-  const result: Record<string, any> = {}
-  result['来源'] = process.env.DEPLOY_REGION === 'global' ? '国外版' : '国内版'
-  result['姓名'] = data.name
-  result['邮箱'] = data.email
-  result['手机号'] = data.phone
-  result['公司全称'] = data.company
-  result['职位'] = data.position
-  result['微信号'] = data.wechat
-  result['企业邮箱'] = data.companyEmail
-  result['留资入口'] = data.entrance
+type CrmFields = Record<string, string | number | undefined>
 
-  result['团队规模'] = match(data.teamSize)
+function toCrmFields(data: FormData): CrmFields {
+  const result: CrmFields = {}
+  const isOverseas = env.DEPLOY_REGION?.toLowerCase() === 'global'
+  result['留资市场'] = isOverseas ? '海外' : '国内'
+  result['姓名'] = data.name?.trim()
+  result['预约邮箱'] = normalizeEmail(data.email)
+  result['手机号'] = normalizePhone(data.phone) || data.phone?.trim()
+  result['公司全称'] = data.company?.trim()
+  result['职位'] = data.position?.trim()
+  result['微信号'] = data.wechat?.trim()
+  result['企业邮箱'] = normalizeEmail(data.companyEmail)
+  result['留资入口'] = data.entrance?.trim()
+
+  result['预约团队规模'] = match(data.teamSize)
     .with(EOrgSize.TEN, () => '2-10')
     .with(EOrgSize.FIFTY, () => '11-30')
     .with(EOrgSize.TWO_HUNDRED, () => '31-100')
     .with(EOrgSize.FIVE_HUNDRED, () => '101-300')
     .with(EOrgSize.ONE_THOUSAND, () => '301-1,000')
     .with(EOrgSize.MORE_THOUSAND, () => '1,000+')
-    .otherwise(() => data.teamSize)
-  result['预计采购时间'] = match(data.expectTime)
+    .otherwise(() => undefined)
+  result['预约采购时间'] = match(data.expectTime)
     .with(EExpectTime.ONE_MONTH, () => '一个月内')
     .with(EExpectTime.THREE_MONTH, () => '三个月内')
     .with(EExpectTime.SIX_MONTH, () => '半年内')
     .with(EExpectTime.ONE_YEAR, () => '一年内')
     .with(EExpectTime.NOT_SURE, () => '暂不确定，只是期望了解')
-    .otherwise(() => data.expectTime)
+    .otherwise(() => undefined)
+  if (data.annualBudget !== undefined) {
+    const annualBudget = annualBudgetOptions[data.annualBudget - 1]
+    result['预算范围'] = isOverseas ? annualBudget.usd : `人民币 ${annualBudget.zh}`
+  }
+  result['团队规模'] = match(data.teamSize)
+    .with(EOrgSize.TEN, () => '≤15')
+    .with(EOrgSize.FIVE_HUNDRED, () => '101-300')
+    .with(EOrgSize.ONE_THOUSAND, () => '301-1000')
+    .with(EOrgSize.MORE_THOUSAND, () => '1000+')
+    .otherwise(() => undefined)
+  result['预计采购时间'] = match(data.expectTime)
+    .with(EExpectTime.ONE_MONTH, () => '1个月内')
+    .with(EExpectTime.THREE_MONTH, () => '3个月内')
+    .with(EExpectTime.NOT_SURE, () => '暂不确定')
+    .otherwise(() => undefined)
   result['所属行业'] = _industryToZh(data.industry)
   result['采购权限'] = _purchasingRoleToZh(data.purchasingRole)
-  result['目前资产管理方式'] = data.assetManagement.map(_assetManagementToZh)
-  result['感兴趣的功能'] = data.interestedFeatures.map(_interestedFeatureToZh)
+  result['目前资产管理方式'] = data.assetManagement.map(_assetManagementToZh).join('、')
+  result['感兴趣的功能'] = data.interestedFeatures.map(_interestedFeatureToZh).join('、')
   return result
 }
 
-export const saveFormToFeishu = async (formData: FormData) => {
-  const fields = _teamFormToFields(formData)
-  const res = await _getFeishuAuth()
-  const token = res.data.tenant_access_token
-  if (!token) {
-    throw new Error(res.data.msg)
-  }
-  return axios.post(
-    `https://open.feishu.cn/open-apis/bitable/v1/apps/${env.FEISHU_BOOK_DEMO_TABLE_APP_TOKEN}/tables/${env.FEISHU_ONBOARDING_FORM_TABLE_ID}/records`,
-    {
-      fields,
-    },
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
+function normalizePhone(input?: string | null): string {
+  const digits = (input ?? '').normalize('NFKC').replace(/[\s().-]/g, '').replace(/^00/, '+')
+  if (/^(?:\+?86)?1[3-9]\d{9}$/.test(digits)) return `+86${digits.slice(-11)}`
+  return /^\+?\d{7,15}$/.test(digits) ? digits : ''
+}
+
+function normalizeEmail(input?: string | null): string {
+  return (input ?? '').trim().toLowerCase()
+}
+
+function contactEmails(...values: string[]): string[] {
+  return values.map(normalizeEmail).filter((value) =>
+    emailSchema.safeParse(value).success &&
+    !/^(sales|info|admin|contact|support|office|hello|marketing|service|hr|business)@/.test(value),
   )
+}
+
+function normalizeCompany(value: string): string {
+  return value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+}
+
+type CrmRecord = { record_id: string; fields: Record<string, unknown> }
+type FeishuResponse<T> = { code: number; msg: string; data: T }
+type RecordPage = { items?: CrmRecord[]; has_more?: boolean; page_token?: string }
+
+function requireFeishuSuccess<T>(response: FeishuResponse<T>): T {
+  if (response.code !== 0) throw new Error(`Feishu CRM API failed (${response.code})`)
+  return response.data
+}
+
+function readText(record: CrmRecord, field: string): string {
+  const value = record.fields[field]
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) return value.map((part) => part?.text ?? '').join('')
+  return ''
+}
+
+const lookupFields = ['手机号', '企业邮箱', '预约邮箱', '公司全称', '预约提交ID']
+
+export async function saveFormToFeishu(formData: FormData, submissionId: string) {
+  const baseToken = env.FEISHU_MUSE_CRM_BASE_TOKEN
+  const tableId = env.FEISHU_MUSE_CRM_TABLE_ID
+  if (!baseToken || !tableId) throw new Error('Feishu CRM destination is not configured')
+
+  const auth = (await _getFeishuAuth()).data
+  if (auth.code !== 0 || !auth.tenant_access_token) {
+    throw new Error(`Feishu CRM authentication failed (${auth.code})`)
+  }
+
+  const request = axios.create({
+    baseURL: `https://open.feishu.cn/open-apis/bitable/v1/apps/${baseToken}/tables/${tableId}/records`,
+    timeout: 10_000,
+    headers: { Authorization: `Bearer ${auth.tenant_access_token}` },
+  })
+  const phone = normalizePhone(formData.phone)
+  const emails = contactEmails(formData.email ?? '', formData.companyEmail ?? '')
+  const company = normalizeCompany(formData.company ?? '')
+  const matches: { record: CrmRecord; conflict: boolean }[] = []
+  let pageToken: string | undefined
+
+  do {
+    const { data: response } = await request.post<FeishuResponse<RecordPage>>(
+      '/search',
+      { field_names: lookupFields, automatic_fields: false },
+      { params: { page_size: 500, page_token: pageToken } },
+    )
+    const page = requireFeishuSuccess(response)
+    for (const record of page.items ?? []) {
+      const ids = readText(record, '预约提交ID').split(/\s+/)
+      if (ids.includes(submissionId)) return
+      const rowPhone = normalizePhone(readText(record, '手机号'))
+      const rowEmails = contactEmails(readText(record, '企业邮箱'), readText(record, '预约邮箱'))
+      const sameEmail = rowEmails.some((value) => emails.includes(value))
+      const samePhone = Boolean(phone && rowPhone === phone)
+      if (!sameEmail && !samePhone) continue
+
+      const rowCompany = normalizeCompany(readText(record, '公司全称'))
+      const conflict = Boolean(
+        (phone && rowPhone && phone !== rowPhone) ||
+        (emails.length && rowEmails.length && !sameEmail) ||
+        (company && rowCompany && !company.includes(rowCompany) && !rowCompany.includes(company)),
+      )
+      matches.push({ record, conflict })
+    }
+    if (page.has_more && (!page.page_token || page.page_token === pageToken)) {
+      throw new Error('Feishu CRM pagination did not advance')
+    }
+    pageToken = page.has_more ? page.page_token : undefined
+  } while (pageToken)
+
+  const now = Date.now()
+  if (matches.length === 1 && !matches[0].conflict) {
+    const { record } = matches[0]
+    const fields = {
+      最近留资时间: now,
+      预约提交ID: [readText(record, '预约提交ID'), submissionId].filter(Boolean).join('\n'),
+    }
+    const { data } = await request.put<FeishuResponse<unknown>>(`/${record.record_id}`, { fields })
+    requireFeishuSuccess(data)
+    return
+  }
+
+  const fields = {
+    ...toCrmFields(formData),
+    预约提交ID: submissionId,
+    留资时间: now,
+    最近留资时间: now,
+    首联状态: '待联系',
+    ...(matches.length ? { 预约匹配核对: '待核对' } : { 状态: '新留资' }),
+  }
+  const { data } = await request.post<FeishuResponse<unknown>>('', { fields }, {
+    params: { client_token: submissionId },
+  })
+  requireFeishuSuccess(data)
 }

@@ -99,6 +99,10 @@
             "api": "API & System Integration",
             "globalization": "Globalization & Multi-Language"
         },
+        "annualBudget": {
+            "label": "Estimated annual budget",
+            "placeholder": "Select estimated annual budget"
+        },
         "expect": {
             "1month": "Within 1 month",
             "3months": "Within 3 months",

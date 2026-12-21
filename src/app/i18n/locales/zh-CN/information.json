@@ -99,6 +99,10 @@
             "label": "您的职位",
             "placeholder": "请输入您的职位"
         },
+        "annualBudget": {
+            "label": "预估年度预算",
+            "placeholder": "请选择预估年度预算"
+        },
         "expect": {
             "1month": "一个月内",
             "3months": "三个月内",

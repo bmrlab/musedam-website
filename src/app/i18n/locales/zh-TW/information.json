@@ -99,7 +99,11 @@
       "api": "API 與系統整合",
       "globalization": "全球化與多語言"
     },
-    "expect": {
+        "annualBudget": {
+            "label": "預估年度預算",
+            "placeholder": "請選擇預估年度預算"
+        },
+        "expect": {
       "1month": "1 個月內",
       "3months": "3 個月內",
       "6months": "6 個月內",
