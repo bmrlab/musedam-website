@@ -153,6 +153,7 @@ jobs:
       VERSION: ${{ needs.build.outputs.version }}
       FEISHU_MUSE_CRM_BASE_TOKEN: ${{ secrets.FEISHU_MUSE_CRM_BASE_TOKEN }}
       FEISHU_MUSE_CRM_TABLE_ID: ${{ secrets.FEISHU_MUSE_CRM_TABLE_ID }}
+      FEISHU_MUSE_CRM_SUBMISSIONS_TABLE_ID: ${{ vars.FEISHU_MUSE_CRM_SUBMISSIONS_TABLE_ID || 'tbl9OF31v2Zl2AZe' }}
     steps:
       - name: Setup Kubernetes Config And Update Deployment
         run: |
@@ -162,14 +163,17 @@ jobs:
           export KUBECONFIG=$HOME/.kube/config
           test -n "$FEISHU_MUSE_CRM_BASE_TOKEN"
           test -n "$FEISHU_MUSE_CRM_TABLE_ID"
+          test -n "$FEISHU_MUSE_CRM_SUBMISSIONS_TABLE_ID"
 
           patch=$(jq -cn \
             --arg image "musecr.azurecr.cn/muse/musedam-website:${VERSION}" \
             --arg crm_base "$FEISHU_MUSE_CRM_BASE_TOKEN" \
             --arg crm_table "$FEISHU_MUSE_CRM_TABLE_ID" \
+            --arg submissions_table "$FEISHU_MUSE_CRM_SUBMISSIONS_TABLE_ID" \
             '{spec:{template:{spec:{containers:[{name:"musedam-website",image:$image,env:[
               {name:"FEISHU_MUSE_CRM_BASE_TOKEN",value:$crm_base},
-              {name:"FEISHU_MUSE_CRM_TABLE_ID",value:$crm_table}
+              {name:"FEISHU_MUSE_CRM_TABLE_ID",value:$crm_table},
+              {name:"FEISHU_MUSE_CRM_SUBMISSIONS_TABLE_ID",value:$submissions_table}
             ]}]}}}}')
 
           for context in muse-aws-cn-prod muse-aws-us-prod; do

@@ -1,5 +1,5 @@
 import { env } from 'process'
-import axios from 'axios'
+import axios, { type AxiosInstance } from 'axios'
 import { match } from 'ts-pattern'
 import { z } from 'zod'
 
@@ -295,11 +295,79 @@ export async function saveFormToFeishu(formData: FormData, submissionId: string)
     throw new Error(`Feishu CRM authentication failed (${auth.code})`)
   }
 
-  const request = axios.create({
-    baseURL: `https://open.feishu.cn/open-apis/bitable/v1/apps/${baseToken}/tables/${tableId}/records`,
-    timeout: 10_000,
-    headers: { Authorization: `Bearer ${auth.tenant_access_token}` },
+  const records = (id: string) =>
+    axios.create({
+      baseURL: `https://open.feishu.cn/open-apis/bitable/v1/apps/${baseToken}/tables/${id}/records`,
+      timeout: 10_000,
+      headers: { Authorization: `Bearer ${auth.tenant_access_token}` },
+    })
+  const submissionsTableId = env.FEISHU_MUSE_CRM_SUBMISSIONS_TABLE_ID
+  const now = Date.now()
+  if (!submissionsTableId) {
+    await saveCustomer(records(tableId), formData, submissionId, now)
+    return
+  }
+
+  const submissions = records(submissionsTableId)
+  const receipt = await getOrCreateSubmission(submissions, formData, submissionId, now)
+  const linkedCustomer = receipt.fields['客户记录']
+  if (Array.isArray(linkedCustomer) ? linkedCustomer.length > 0 : Boolean(linkedCustomer)) return
+  const submittedAt = receipt.fields['预约时间']
+  if (typeof submittedAt !== 'number') throw new Error('Feishu submission timestamp is unavailable')
+  const customerId = await saveCustomer(records(tableId), formData, submissionId, submittedAt)
+  const { data } = await submissions.put<FeishuResponse<unknown>>(`/${receipt.record_id}`, {
+    fields: { 客户记录: [customerId] },
   })
+  requireFeishuSuccess(data)
+}
+
+function submissionMonth(timestamp: number) {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric',
+  }).formatToParts(timestamp)
+  const year = parts.find((part) => part.type === 'year')?.value
+  const month = parts.find((part) => part.type === 'month')?.value
+  return `${year}年 ${month}月`
+}
+
+async function getOrCreateSubmission(
+  request: AxiosInstance,
+  formData: FormData,
+  submissionId: string,
+  now: number,
+): Promise<CrmRecord> {
+  const { data: search } = await request.post<FeishuResponse<RecordPage>>('/search', {
+    field_names: ['客户记录', '预约时间'],
+    filter: {
+      conjunction: 'and',
+      conditions: [{ field_name: '预约记录 ID', operator: 'is', value: [submissionId] }],
+    },
+  }, { params: { page_size: 2 } })
+  const matches = requireFeishuSuccess(search).items ?? []
+  if (matches.length > 1) throw new Error('Feishu submission ID already has duplicate receipts')
+  if (matches[0]) return matches[0]
+
+  // The CRM and submission table each create one record per submission.
+  const firstDigit = Number.parseInt(submissionId[0], 16) ^ 8
+  const receiptToken = `${firstDigit.toString(16)}${submissionId.slice(1)}`
+  const { data } = await request.post<FeishuResponse<{ record: CrmRecord }>>('', {
+    fields: {
+      '预约记录 ID': submissionId,
+      预约时间: now,
+      所属月份: submissionMonth(now),
+      留资市场: env.DEPLOY_REGION?.toLowerCase() === 'global' ? '海外' : '国内',
+      留资入口: formData.entrance?.trim(),
+    },
+  }, { params: { client_token: receiptToken } })
+  return requireFeishuSuccess(data).record
+}
+
+async function saveCustomer(
+  request: AxiosInstance,
+  formData: FormData,
+  submissionId: string,
+  now: number,
+): Promise<string> {
   const phone = normalizePhone(formData.phone)
   const emails = contactEmails(formData.email ?? '', formData.companyEmail ?? '')
   const company = normalizeCompany(formData.company ?? '')
@@ -315,7 +383,7 @@ export async function saveFormToFeishu(formData: FormData, submissionId: string)
     const page = requireFeishuSuccess(response)
     for (const record of page.items ?? []) {
       const ids = readText(record, '预约提交ID').split(/\s+/)
-      if (ids.includes(submissionId)) return
+      if (ids.includes(submissionId)) return record.record_id
       const rowPhone = normalizePhone(readText(record, '手机号'))
       const rowEmails = contactEmails(readText(record, '企业邮箱'), readText(record, '预约邮箱'))
       const sameEmail = rowEmails.some((value) => emails.includes(value))
@@ -336,7 +404,6 @@ export async function saveFormToFeishu(formData: FormData, submissionId: string)
     pageToken = page.has_more ? page.page_token : undefined
   } while (pageToken)
 
-  const now = Date.now()
   if (matches.length === 1 && !matches[0].conflict) {
     const { record } = matches[0]
     const fields = {
@@ -345,7 +412,7 @@ export async function saveFormToFeishu(formData: FormData, submissionId: string)
     }
     const { data } = await request.put<FeishuResponse<unknown>>(`/${record.record_id}`, { fields })
     requireFeishuSuccess(data)
-    return
+    return record.record_id
   }
 
   const fields = {
@@ -356,8 +423,8 @@ export async function saveFormToFeishu(formData: FormData, submissionId: string)
     首联状态: '待联系',
     ...(matches.length ? { 预约匹配核对: '待核对' } : { 状态: '新留资' }),
   }
-  const { data } = await request.post<FeishuResponse<unknown>>('', { fields }, {
+  const { data } = await request.post<FeishuResponse<{ record: CrmRecord }>>('', { fields }, {
     params: { client_token: submissionId },
   })
-  requireFeishuSuccess(data)
+  return requireFeishuSuccess(data).record.record_id
 }
