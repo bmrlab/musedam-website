@@ -1,10 +1,12 @@
 import { getDeveloperPages } from '@/data/developers'
 import { localizeDeveloperText } from '@/data/developers/localize'
+import getServerSideURL from '@/utilities/getServerSideURL'
 
-export async function GET(request: Request, { params }: { params: Promise<{ lng: string }> }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ lng: string }> }) {
   const { lng } = await params
   if (!['zh-CN', 'zh-TW', 'en-US'].includes(lng)) return new Response('Not found', { status: 404 })
-  const base = `${new URL(request.url).origin}/${lng}/developers/markdown`
+  const origin = getServerSideURL().replace(/\/$/, '')
+  const base = `${origin}/${lng}/developers/markdown`
   const body = [
     '# MuseDAM Developers',
     lng === 'en-US'
