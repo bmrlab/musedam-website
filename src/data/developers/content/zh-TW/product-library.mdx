@@ -1,19 +1,19 @@
 ## 快速接入
 
-不同類型的 ID 使用獨立的編號體系，即使數值相同也不能互換。內部文件引用 ID 不應稱為“商品庫 ID”。
+不同類型的 ID 使用獨立的編號體系，即使數值相同也不能互換。內部檔案引用 ID 不應稱為「商品庫 ID」。
 
 | 標識符 | 含義與來源 | 使用位置 |
 | --- | --- | --- |
-| 商品庫 ID（`ProductLibrary.id`） | 標識團隊的商品集合，不代表某個商品或文件 | 接口根據已認證的團隊權限確定當前商品庫，不要作為媒體 ID 傳入 |
-| 商品 ID（`Product.id`） | 從商品查詢或創建結果獲取 | 用於 `getProduct`、`updateProduct` 等商品操作的頂層 `id` |
-| 內部文件引用 ID（`FilePath.id`） | `listAssets` / `getAsset` 返回的 `id`，屬於當前商品庫 | 用於 `coverAssetId`、`imageAssetIds`，或 `relatedAssetIds` 及自定義圖片/附件數組中的數字項 |
-| DAM 素材 ID（`damAssetId`） | 標識 MuseDAM 素材庫中的單個素材，從 DAM 素材接口或素材選擇器獲取 | 在 `relatedAssetIds` 或自定義圖片/附件數組中使用顯式 `{ "damAssetId": 435627 }` 對象，不要直接傳數字 |
-| DAM 素材庫或文件夾 ID | 標識 DAM 中的容器，不代表某個文件 | 不能作為 `damAssetId` 或內部文件引用 ID 使用 |
+| 商品庫 ID（`ProductLibrary.id`） | 標識團隊的商品集合，不代表某個商品或檔案 | 介面根據已認證的團隊權限確定當前商品庫，不要作為媒體 ID 傳入 |
+| 商品 ID（`Product.id`） | 從商品查詢或建立結果取得 | 用於 `getProduct`、`updateProduct` 等商品操作的頂層 `id` |
+| 內部檔案引用 ID（`FilePath.id`） | `listAssets` / `getAsset` 回傳的 `id`，屬於當前商品庫 | 用於 `coverAssetId`、`imageAssetIds`，或 `relatedAssetIds` 及自訂圖片/附件陣列中的數字項 |
+| DAM 素材 ID（`damAssetId`） | 標識 MuseDAM 素材庫中的單個素材，從 DAM 素材介面或素材選擇器取得 | 在 `relatedAssetIds` 或自訂圖片/附件陣列中使用顯式 `{ "damAssetId": 435627 }` 物件，不要直接傳數字 |
+| DAM 素材庫或資料夾 ID | 標識 DAM 中的容器，不代表某個檔案 | 不能作為 `damAssetId` 或內部檔案引用 ID 使用 |
 | 分類圖標 ID（`CategoryIconAsset.id`） | 獨立的分類圖標資源 | 僅用於 `iconAssetId`，不能與以上媒體 ID 互換 |
 
-`coverAssetId` 和 `imageAssetIds` 只接受內部文件引用 ID，不接受 DAM 引用對象。例如，`relatedAssetIds: [42]` 表示內部文件 42，而 `relatedAssetIds: [{ "damAssetId": 42 }]` 表示 DAM 素材 42。服務端不會猜測或轉換 ID 類型。讀取 DAM 媒體時請使用明確返回的 `damAssetId`；媒體 `id` 為 null 時，不要用商品 ID 或商品庫 ID 替代。
+`coverAssetId` 和 `imageAssetIds` 只接受內部檔案引用 ID，不接受 DAM 引用物件。例如，`relatedAssetIds: [42]` 表示內部檔案 42，而 `relatedAssetIds: [{ "damAssetId": 42 }]` 表示 DAM 素材 42。伺服器端不會猜測或轉換 ID 類型。讀取 DAM 媒體時請使用明確回傳的 `damAssetId`；媒體 `id` 為 null 時，不要用商品 ID 或商品庫 ID 替代。
 
-商品、品牌、分類和內部文件 ID 為不大於 2147483647 的正整數；DAM 素材 ID 為不大於 9007199254740991 的正安全整數。組織 ID（`orgId`）標識已認證的組織，不是商品庫、DAM 素材庫或素材 ID；僅可信網關調用方提供該身份信息。
+商品、品牌、分類和內部檔案 ID 為不大於 2147483647 的正整數；DAM 素材 ID 為不大於 9007199254740991 的正安全整數。商品 SKU 在 API 請求與回應中的欄位名稱為 `spu`（範本系統欄位 `key` 仍為 `sku`），僅在有效（未刪除）商品中唯一，軟刪除商品的 SKU 可重複使用。組織 ID（`orgId`）標識已認證的組織，不是商品庫、DAM 素材庫或素材 ID；僅可信網關呼叫方提供該身份信息。
 
 
 **業務模型與介面邊界**：商品庫管理商品、品牌、分類和資訊範本；「關聯素材」指商品與 DAM 素材庫中素材的關聯關係，不存在獨立的「商品庫素材」業務物件。介面從素材庫選擇素材，並儲存來源（`provider`）與素材識別碼（`externalMaterialId`）。自訂圖片/檔案欄位可使用下文的 `damAssetId` 引用素材庫素材；請勿將 `relatedAssetIds` 視為 DAM 素材 ID 清單。下文保留的 `listAssets` / `getAsset` 是現有實作的媒體檔案引用查詢介面，不是素材庫搜尋介面。
@@ -22,18 +22,18 @@
 
 1. 取得 MuseDAM API Key。
 2. 請商品庫管理員在「成員設定 → 新增成員」中，將該密鑰新增為 API Key 協作者，並指派所需角色。
-3. 從伺服器端呼叫接口，在請求標頭中攜帶 `Authorization: Bearer <APIKEY>`。
+3. 從伺服器端呼叫介面，在請求標頭中攜帶 `Authorization: Bearer <APIKEY>`。
 
-權限按密鑰在 “成員設置” - “角色與權限” 中的設置
+權限按密鑰在 「成員設定」 - 「角色與權限」 中的設定
 
 依需要選擇角色：
 
 | 角色 | 可執行的操作 |
 | --- | --- |
-| `view_only` | 檢視品牌、分類、資訊範本及已發佈商品；核對商品 ID 可見性。 |
+| `view_only` | 檢視品牌、分類、資訊範本及已發布商品；核對商品 ID 可見性。 |
 | `usable` | 包含 `view_only` 全部操作，另可在讀取商品時取得原檔簽名下載連結（`downloadUrl`），以及建立商品分享（`createProductShare`）。 |
-| `editable` | 包含 `usable` 全部操作，另可查詢媒體檔案引用（`listAssets` / `getAsset`）、建立和編輯商品、存取草稿、發佈或退回草稿及軟刪除商品。 |
-| `manage` | 管理全部資源，包括新增/修改/刪除品牌、分類、資訊範本，撤銷分享，以及查詢團隊分享與下載記錄。 |
+| `editable` | 包含 `usable` 全部操作，另可查詢媒體檔案引用（`listAssets` / `getAsset`）、建立和編輯商品（單品與組合商品）、存取草稿、發布或退回草稿及軟刪除商品。修改受限編輯分組（`editPermissions` 為指定成員模式）、組合清單或關聯素材分組時可能回傳 `403 forbidden`。 |
+| `manage` | 管理全部資源，包括新增/修改/刪除品牌、分類、資訊範本，撤銷分享，查詢團隊分享與下載記錄，並可繞過範本分組編輯權限限制。 |
 
 每個角色包含上一級角色的權限。後續範例中的資源 ID 需替換為實際值。
 
@@ -50,7 +50,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 }'
 ```
 
-成功回應使用 HTTP 200，JSON 中 `code` 為 `"0"`，`message` 範例為 `"OK"`，`result.success` 為 `true`，商品資料位於 `result.data`，分頁資訊位於 `result.pagination`。列表為空時，請先確認商品庫中是否有目前角色可見的商品；`view_only` 和 `usable` 只能檢視已發佈商品。
+成功回應使用 HTTP 200，JSON 中 `code` 為 `"0"`，`message` 範例為 `"OK"`，`result.success` 為 `true`，商品資料位於 `result.data`，分頁資訊位於 `result.pagination`。列表為空時，請先確認商品庫中是否有目前角色可見的商品；`view_only` 和 `usable` 只能檢視已發布商品。
 
 ## 請求與回應
 
@@ -119,7 +119,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | 分類 `iconAssetId` | 分類圖示專屬資源 ID（在網頁端上傳分類圖示後產生，可從既有分類詳情中取得；與 `listAssets` 回傳的素材 ID 不同，Open API 暫不支援上傳或列舉分類圖示資源）。 |
 | `size` | 十進位位元組數字串或 `null`，避免大型檔案精度遺失。 |
 | 日期時間 | RFC 3339 字串或 `null`；同步游標時間戳記需保留完整 6 位小數。 |
-| 商品 SKU | 欄位名稱為 `spu`。 |
+| 商品 SKU | 欄位名稱為 `spu`（最長 100 個字元），僅在有效（未刪除）商品中唯一，軟刪除後可重複使用。分類 `name` 與範本自訂欄位 `key` 上限同樣為 100 個字元。 |
 
 更新介面省略選填欄位時保留原值；**選填請求參數請勿傳入 `null`**（內部錯誤為 `422 validation_failed`，公開閘道依上述契約包裝），僅明確支援清空的欄位可傳空字串 `""` 或空陣列 `[]`。預覽與下載簽名連結的有效期規則見[媒體連結](#media-and-expiry)。
 
@@ -136,20 +136,44 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | --- | --- | --- |
 | 401 | `invalid_credentials` | API Key 無效或缺失，檢查 `Authorization: Bearer` 請求標頭。 |
 | 401 | `key_inactive` | API Key 已停用或已過期。 |
-| 403 | `forbidden` | 目前協作者角色權限不足，或資源不可見。 |
+| 403 | `forbidden` | 目前協作者角色權限不足、資源不可見、非 `manage` 角色修改受限範本編輯分組（`editPermissions`），或呼叫方無權存取引用的 DAM 素材。 |
 | 404 | `not_found` | 資源不存在、已刪除或目前角色不可存取。 |
-| 409 | `sku_in_use` | 商品 `spu` 已被占用（含軟刪除商品）。 |
+| 409 | `sku_in_use` | 商品 `spu` 已被其他有效（未刪除）商品占用；軟刪除商品的 SKU 可重複使用。 |
 | 409 | `code_in_use` | 資源編碼衝突，請重試或更換編碼。 |
 | 409 | `name_in_use` | 同層分類名稱或範本名稱已存在。 |
 | 409 | `brand_has_dependents` | 品牌下仍有有效分類或商品，需先移除或遷移。 |
 | 409 | `category_has_products` | 分類子樹下仍有有效商品，需先移除或遷移。 |
 | 409 | `default_template_replacement_required` | 刪除商品庫預設範本但未提供 `replacementForLibraryDefault` 時回傳（若傳入的替代範本不存在、已刪除或為被刪除範本自身，則回傳 `422 validation_failed`）。 |
+| 409 | `template_scope_conflict` | `conflictPolicy` 為預設 `"reject"` 時，與其他已啟用範本在同一 `(brandId, productKind)` 上發生品牌級兜底綁定衝突；`result.conflicts` 回傳衝突範本列表。 |
+| 409 | `product_in_bundle` | 該單品仍被有效組合商品引用，需先從對應組合商品移除後再刪除。 |
+| 409 | `approval_required` | 商品存在審批中流程，或目前設定要求發布審批 / 已發布商品變更審批，無法直接透過 Open API 變更。 |
 | 409 | `mutation_response_unavailable` | 變更已提交（`result.mutationOutcome: "committed"`），但無法回傳結果；請先查詢核對狀態，切勿重複提交。 |
 | 413 | `payload_too_large` | 請求本文超過 1 MiB 上限。 |
 | 422 | `validation_failed` | 參數驗證失敗，根據 `result.message` 中的欄位詳情修正輸入。 |
 | 503 | `authentication_unavailable` | 驗證服務暫時不可用，請稍後重試。 |
 | 503 | `write_conflict` | 寫入鎖衝突已回滾，等待後重試；公開閘道不保證轉送 `Retry-After`。 |
 | 500 | `internal_server_error` | 伺服器端異常，請保留 `traceId` 與 `result.requestId` 排查，重試寫入前先核對狀態。 |
+
+**內部 `409 template_scope_conflict` 疑難排解結構範例**（公開閘道中嵌入於 `message`，僅供排查）：
+
+```json
+{
+  "success": false,
+  "data": null,
+  "code": "template_scope_conflict",
+  "message": "Brand-level fallback template conflict",
+  "requestId": "11111111-1111-4111-8111-111111111111",
+  "conflicts": [
+    {
+      "templateId": "template_existing",
+      "templateName": "Brand Default Template",
+      "brandId": 10,
+      "brandName": "Example brand",
+      "productKind": "single"
+    }
+  ]
+}
+```
 
 </details>
 
@@ -174,13 +198,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 獲取品牌列表
+### 取得品牌列表
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：返回公開中繼資料，按 sortOrder 再按 id 排序。不包含原始 logo URL。
+**介面描述**：回傳公開中繼資料，按 sortOrder 再按 id 排序。不包含原始 logo URL。
 
 所需角色：所有協作者角色。
 
@@ -247,13 +271,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 創建品牌
+### 建立品牌
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：創建品牌；允許名稱重復，code 由服務端生成。Logo 地址限制見下方參數表。
+**介面描述**：建立品牌；允許名稱重複，code 由伺服器端生成。Logo 地址限制見下方參數表。
 
 所需角色：manage。
 
@@ -266,7 +290,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | service | String | 是 | 服務識別碼，固定為 `createBrand`。 |
 | name | String | 是 | 校驗前會去除首尾空白。最短 1 個字元；最長 128 個字元 |
 | description | String | 否 | 最長 512 個字元 |
-| logoUrl | String | 否 | 空字串表示清除。僅支持 HTTP(S)，不得包含憑據，且須為允許列表中的 MuseDAM CDN 或已配置的存儲主機；存儲前會移除 query 和 fragment。不支持上傳；讀取時不會返回。最長 512 個字元 |
+| logoUrl | String | 否 | 空字串表示清除。僅支援 HTTP(S)，不得包含憑據，且須為允許列表中的 MuseDAM CDN 或已配置的儲存主機；儲存前會移除 query 和 fragment。不支援上傳；讀取時不會回傳。最長 512 個字元 |
 
 **回應參數**： `200`，`result.data`：Brand。 [欄位說明](#fields-Brand)
 
@@ -312,7 +336,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 獲取品牌詳情
+### 取得品牌詳情
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
@@ -381,7 +405,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **請求方式**： POST
 
-**介面描述**：更新所提供的中繼資料字段；未提供的屬性保持不變。不支持文件上傳或通用素材替換。
+**介面描述**：更新所提供的中繼資料欄位；未提供的屬性保持不變。不支援檔案上傳或通用素材替換。
 
 所需角色：manage。
 
@@ -395,7 +419,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | id | Integer | 是 | 正的有符號 32 位資源 ID。正整數 ID，最大 2147483647。 |
 | name | String | 否 | 校驗前會去除首尾空白。最短 1 個字元；最長 128 個字元 |
 | description | String | 否 | 最長 512 個字元 |
-| logoUrl | String | 否 | 空字串表示清除。僅支持 HTTP(S)，不得包含憑據，且須為允許列表中的 MuseDAM CDN 或已配置的存儲主機；存儲前會移除 query 和 fragment。不支持上傳；讀取時不會返回。最長 512 個字元 |
+| logoUrl | String | 否 | 空字串表示清除。僅支援 HTTP(S)，不得包含憑據，且須為允許列表中的 MuseDAM CDN 或已配置的儲存主機；儲存前會移除 query 和 fragment。不支援上傳；讀取時不會回傳。最長 512 個字元 |
 
 **回應參數**： `200`，`result.data`：Brand。 [欄位說明](#fields-Brand)
 
@@ -448,7 +472,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **請求方式**： POST
 
-**介面描述**：僅可刪除沒有有效分類或商品的品牌，否則返回 409；絕不會級聯刪除商品。
+**介面描述**：僅可刪除沒有有效分類或商品的品牌，否則回傳 409；絕不會級聯刪除商品。
 
 所需角色：manage。
 
@@ -504,7 +528,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 同級名稱必須唯一，父分類必須屬於同一品牌。分類最多 10 級，每個品牌最多 5000 個未刪除節點。`sortOrder` 是從零開始的同級位置；建立或移動時省略則附加，同父層更新時省略則保持位置。改名或移動會更新後代路徑。
 
-建立時，只有商品庫預設模板未綁定品牌或已綁定目前品牌，才新增直接模板綁定；否則仍建立成功，按祖先分類、品牌、商品庫預設模板查找。刪除會軟刪除整棵子樹；其中有未刪除商品時回傳 `409 category_has_products`，不執行刪除。
+建立分類時，系統會依 `productKind`（單品 / 組合商品）分別檢查商品庫預設範本：僅當該類型預設範本未綁定任何品牌，或已綁定目前品牌且在該品牌下已綁定至少一個分類時，才會自動新增直接綁定；否則仍建立成功，依祖先分類、品牌兜底、商品庫預設範本順序解析。刪除會軟刪除整棵子樹（若子樹下存在有效商品則回傳 `409 category_has_products`），並清理因最後一個已綁分類被刪除而意外升級為品牌級兜底的範本品牌綁定。
 
 </details>
 
@@ -528,13 +552,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 獲取分類列表
+### 取得分類列表
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：返回扁平的有效分類樹，按 brandId、parentId、sortOrder 和 id 排序。可選按品牌篩選；不會隱式展開子樹。
+**介面描述**：回傳扁平的有效分類樹，按 brandId、parentId、sortOrder 和 id 排序。可選按品牌篩選；不會隱式展開子樹。
 
 所需角色：所有協作者角色。
 
@@ -544,10 +568,10 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 | 參數名 | 類型 | 必填 | 描述 |
 | - | - | - | - |
-| service | String | 是 | 服務識別碼，固定為 `listCategorys`。 |
+| service | String | 是 | 服務識別碼，固定為 `listCategorys`（**注意拼寫為 `listCategorys`，而非 `listCategories`**）。 |
 | page | Integer | 否 | 頁碼，正整數，預設 1 |
 | pageSize | Integer | 否 | 每頁筆數，正整數，預設 20，上限 100。 |
-| brandId | Integer | 否 | 按本商品庫內的品牌 ID 篩選。**不傳時，分頁返回目前商品庫內所有品牌下的所有分類**，不是一次返回全部分類。正整數 ID，最大 2147483647。 |
+| brandId | Integer | 否 | 按本商品庫內的品牌 ID 篩選。**不傳時，分頁回傳目前商品庫內所有品牌下的所有分類**，不是一次回傳全部分類。正整數 ID，最大 2147483647。 |
 
 **回應參數**： `200`，`result.data`：List&lt;Category&gt;。 [欄位說明](#fields-Category) 分頁欄位見[請求與回應](#wire-format-and-identifiers)。
 
@@ -605,13 +629,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 創建分類
+### 建立分類
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：在指定品牌下創建有效節點。父節點必須是同一品牌/商品庫中的有效節點。最大深度為 10，每個品牌最多 5000 個有效節點。同級名稱必須唯一。僅當商品庫預設範本未綁定任何品牌或已綁定該品牌時，才會添加顯式模板綁定；否則分類仍創建成功，不添加顯式綁定，並保留依次查找祖先分類、品牌和商品庫預設範本的解析順序。
+**介面描述**：在指定品牌下建立有效節點。父節點必須是同一品牌/商品庫中的有效節點。最大深度為 10，每個品牌最多 5000 個有效節點。同級名稱必須唯一。依 `productKind` 分別判斷是否自動綁定預設範本：僅當預設範本未綁定品牌，或已綁定目前品牌且在該品牌下已綁定至少一個分類時才新增顯式綁定。
 
 所需角色：manage。
 
@@ -623,9 +647,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | - | - | - | - |
 | service | String | 是 | 服務識別碼，固定為 `createCategory`。 |
 | brandId | Integer | 是 | 正整數 ID，最大 2147483647。 |
-| name | String | 是 | 精確值，不去除首尾空白。必須包含非空白字元且不含斜槓；在有效同級節點中唯一。最短 1 個字元；最長 64 個字元；須匹配 `^(?=.*\S)[^/]+$` |
+| name | String | 是 | 精確值，不去除首尾空白。必須包含非空白字元且不含斜槓；在有效同級節點中唯一。最短 1 個字元；最長 100 個字元；須匹配 `^(?=.*\S)[^/]+$` |
 | parentId | Integer | 否 | 正整數 ID，最大 2147483647。 |
-| sortOrder | Integer | 否 | 同級插入索引，不得大於目標位置的同級節點數。省略時：創建/移動時追加到末尾，父節點不變時保持原位置。最小值：0；最大值：5,000 |
+| sortOrder | Integer | 否 | 同級插入索引，不得大於目標位置的同級節點數。省略時：建立/移動時追加到末尾，父節點不變時保持原位置。最小值：0；最大值：5,000 |
 | description | String | 否 | — |
 | iconEmoji | String | 否 | 最長 16 個字元 |
 | iconAssetId | Integer | 否 | 分類圖示專屬資源 ID（在網頁端上傳分類圖示後產生，與 `listAssets` 回傳的素材 ID 不同）。正整數 ID，最大 2147483647。 |
@@ -679,7 +703,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 獲取分類詳情
+### 取得分類詳情
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
@@ -763,9 +787,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | - | - | - | - |
 | service | String | 是 | 服務識別碼，固定為 `updateCategory`。 |
 | id | Integer | 是 | 正的有符號 32 位資源 ID。正整數 ID，最大 2147483647。 |
-| name | String | 否 | 精確值，不去除首尾空白。必須包含非空白字元且不含斜槓；在有效同級節點中唯一。最短 1 個字元；最長 64 個字元；須匹配 `^(?=.*\S)[^/]+$` |
+| name | String | 否 | 精確值，不去除首尾空白。必須包含非空白字元且不含斜槓；在有效同級節點中唯一。最短 1 個字元；最長 100 個字元；須匹配 `^(?=.*\S)[^/]+$` |
 | parentId | Integer | 否 | 正整數 ID，最大 2147483647。 |
-| sortOrder | Integer | 否 | 同級插入索引，不得大於目標位置的同級節點數。省略時：創建/移動時追加到末尾，父節點不變時保持原位置。最小值：0；最大值：5,000 |
+| sortOrder | Integer | 否 | 同級插入索引，不得大於目標位置的同級節點數。省略時：建立/移動時追加到末尾，父節點不變時保持原位置。最小值：0；最大值：5,000 |
 | description | String | 否 | — |
 | iconEmoji | String | 否 | 最長 16 個字元 |
 | iconAssetId | Integer | 否 | 分類圖示專屬資源 ID（在網頁端上傳分類圖示後產生，與 `listAssets` 回傳的素材 ID 不同）。正整數 ID，最大 2147483647。 |
@@ -825,7 +849,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **請求方式**： POST
 
-**介面描述**：僅當沒有有效商品引用任何後代分類時，才軟刪除整個分類子樹。不會刪除或降級商品。
+**介面描述**：僅當沒有有效商品引用任何後代分類時，才軟刪除整個分類子樹。不會刪除或降級商品，同時會清理範本中因最後一個已綁分類被刪除而意外升級為品牌級兜底的品牌綁定。
 
 所需角色：manage。
 
@@ -874,16 +898,16 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-## 信息模板
+## 資訊範本
 
 <details id="template-groups">
 <summary>分組 groups</summary>
 
-`groups` 包含 1–200 個分組，一個模板的欄位總數最多為 200。
+`groups` 包含 1–200 個分組，一個範本的欄位總數最多為 200。
 
 | 欄位 | 類型 | 說明 |
 | --- | --- | --- |
-| `id` | string | 現有分組必填，1–128 個字元，必須屬於本模板；新分組不傳。 |
+| `id` | string | 現有分組必填，1–128 個字元，必須屬於本範本；新分組不傳。 |
 | `name` | string | 必填，1–128 個字元，去除首尾空白。 |
 | `fields` | array | 必填，分組中的欄位，見下表。 |
 
@@ -899,7 +923,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | 欄位 | 類型 | 說明 |
 | --- | --- | --- |
 | `id` | string | 現有欄位必填，1–128 個字元，必須屬於目前分組；新欄位不傳。 |
-| `key` | string | 新欄位必填，1–64 個字元（校驗前去除首尾空白），僅允許英文字母、數字和底線（`^[a-zA-Z0-9_]+$`），在模板內唯一；既有欄位不能修改。 |
+| `key` | string | 新欄位必填，1–100 個字元，須以英文字母或底線開頭且僅含英文字母、數字和底線（`^[a-zA-Z_][a-zA-Z0-9_]*$`），在範本內唯一；既有欄位不能修改。 |
 | `name` | string | 新欄位必填，1–128 個字元。 |
 | `type` | string | 新欄位必填，支援的類型見下方設定表。 |
 | `required` | boolean | 選填；新欄位預設為 `false`。 |
@@ -908,7 +932,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | `config` | object | 按欄位類型填寫，見下方設定表；新欄位省略時使用 `{}`，但仍須滿足該類型的設定要求。 |
 | `typeChangeConfirmed` | boolean | 選填；允許但需要確認的類型變更須傳 `true`。 |
 
-建立時會自動加入名稱（`name`）、SKU（`sku`）和主圖（`mainImage`）三個受保護的系統欄位，因此最多可新增 197 個自訂欄位。第一個分組的自訂欄位排列在這三個欄位之後，傳入的 `sortOrder`（省略時為陣列位置）會增加 3。替換定義（`updateTemplate`）時須保留模板中所有現有系統欄位的 `id`、`type`、`required` 和 `config`（系統欄位的上述屬性均不可透過 Open API 修改）。欄位不能移到其他分組。
+建立時會自動加入名稱（`name`）、SKU（`sku`）和主圖（`mainImage`）三個受保護的系統欄位，因此最多可新增 197 個自訂欄位。第一個分組的自訂欄位排列在這三個欄位之後，傳入的 `sortOrder`（省略時為陣列位置）會增加 3。替換定義（`updateTemplate`）時須保留範本中所有現有系統欄位的 `id`、`type`、`required` 和 `config`（系統欄位的上述屬性均不可透過 Open API 修改）。欄位不能移到其他分組。
 
 新欄位只能是自訂欄位，不能使用保留的系統 `key`（`name`、`sku`、`brand`、`category`、`description`、`mainImage`）。`isSystemField` 和 `systemKey` 不能用於建立或重新分配系統身分；更新現有系統欄位時若傳入須與原值一致，自訂欄位請省略。未知的分組或欄位屬性會被拒絕。
 
@@ -937,16 +961,16 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | `sortOrder` | integer | 必填，非負整數 |
 | `archived` | boolean | 選填，是否封存該選項 |
 
-所有系統欄位在更新模板（`updateTemplate`）時必須保持原有的 `type`、`required` 與 `config` 不變，不支援透過 Open API 修改系統欄位的 `config`。
+所有系統欄位在更新範本（`updateTemplate`）時必須保持原有的 `type`、`required` 與 `config` 不變，不支援透過 Open API 修改系統欄位的 `config`。
 
 空設定和系統設定拒絕未知屬性；其他設定及選項會移除未知屬性。完整機器可讀定義可下載 [OpenAPI JSON](/assets/developers/product-library/openapi.json)。
 
 </details>
 
 <details id="template-definition">
-<summary>回傳的模板定義</summary>
+<summary>回傳的範本定義</summary>
 
-模板詳情的 `groups` 和商品的 `templateDefinition.groups` 均包含分組與欄位。商品回傳的是建立時固定的版本，後續模板修改或刪除不會改變它；未綁定模板時，`templateDefinition` 可為 `null`。
+範本詳情的 `groups` 和商品的 `templateDefinition.groups` 均包含分組與欄位。商品回傳的是建立時固定的版本，後續範本修改或刪除不會改變它；未綁定範本時，`templateDefinition` 可為 `null`。
 
 分組固定回傳 `id`、`name`、`fields`，以及以下唯讀屬性：
 
@@ -974,24 +998,25 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | id | String | 資源 ID。最短 1 個字元；最長 128 個字元 |
 | name | String | 名稱 |
 | description | String | 說明。可為 null |
-| enabled | Boolean | 是否啓用模板 |
+| enabled | Boolean | 是否啟用範本 |
+| productKinds | List&lt;String&gt; | 適用商品類型，元素為 `single`（單品）或 `bundle`（組合商品），至少 1 項。 |
 | isSystemDefault | Boolean | 是否為系統預設範本 |
 | isLibraryDefault | Boolean | 是否為商品庫預設範本 |
 | createdAt | String | RFC 3339 時間字串；保留完整精度。|
 | updatedAt | String | RFC 3339 時間字串；保留完整精度。|
 | boundBrandIds | List&lt;Integer&gt; | 綁定的品牌 ID。每個元素：正整數 ID，最大 2147483647。 |
 | boundCategoryIds | List&lt;Integer&gt; | 綁定的分類 ID。每個元素：正整數 ID，最大 2147483647。 |
-| groups | List&lt;VersionGroup&gt; | 模板分組。巢狀欄位：[範本分組與欄位](#template-definition) |
+| groups | List&lt;VersionGroup&gt; | 範本分組。巢狀欄位：[範本分組與欄位](#template-definition) |
 
 </details>
 
-### 獲取模板列表
+### 取得範本列表
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：返回有效模板的中繼資料、綁定以及有序的分組/字段，包括僅預覽配置。按 createdAt 降序再按 id 排序。
+**介面描述**：回傳有效範本的中繼資料、綁定以及有序的分組/欄位，包括僅預覽配置。按 createdAt 降序再按 id 排序。
 
 所需角色：所有協作者角色。
 
@@ -1035,6 +1060,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
         "name": "Example template",
         "description": null,
         "enabled": true,
+        "productKinds": [
+          "single"
+        ],
         "isSystemDefault": false,
         "isLibraryDefault": false,
         "createdAt": "2026-10-08T10:00:00.000Z",
@@ -1117,19 +1145,19 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 創建模板
+### 建立範本
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：建立模板及不可變版本。syncStrategy 可省略，目前僅支援 newOnly；最多 200 個欄位，不會變更任何既有商品。
+**介面描述**：建立範本及不可變版本。支援透過 `productKinds` 指定適用商品類型（預設 `["single"]`），以及透過 `conflictPolicy` 處理品牌級兜底衝突。多個範本可共享同一品牌或分類；同一 `(brandId, productKind)` 下僅允許一個已啟用的品牌級兜底範本（僅綁定品牌、未綁定該品牌下分類）。`syncStrategy` 僅支援 `newOnly`；最多 200 個欄位，不會變更任何既有商品。
 
 所需角色：manage。
 
 **請求參數**：
 
-以下業務欄位與 `service` 同層，直接放入 JSON 請求本文，不要使用 `params` 或 `data` 包裝。name/description 會去除首尾空白。所有分組合計最多 200 個字段。綁定必須屬於同一商品庫，會替換所提供的綁定集合，並可將綁定從其他模板移過來。當所選品牌非空時，所選分類必須屬於這些品牌。僅支持 newOnly；絕不批量重新固定現有商品的版本。
+以下業務欄位與 `service` 同層，直接放入 JSON 請求本文，不要使用 `params` 或 `data` 包裝。name/description 會去除首尾空白。所有分組合計最多 200 個欄位。綁定必須屬於同一商品庫。多個範本可共享相同品牌或分類，不會竊取其他範本的綁定；僅當與其他已啟用範本在同一 `(brandId, productKind)` 上同時成為品牌級兜底範本時產生衝突：預設 `conflictPolicy: "reject"` 回傳 `409 template_scope_conflict`（附 `conflicts` 列表），傳 `"reassign"` 則原子轉移衝突的品牌兜底綁定。當所選品牌非空時，所選分類必須屬於這些品牌。僅支援 newOnly；絕不批量重新固定現有商品的版本。
 
 不接受未定義欄位。
 
@@ -1142,8 +1170,10 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | groups | List&lt;TemplateGroupInput&gt; | 是 | 最少 1 項；最多 200 項。巢狀欄位：[範本分組欄位](#template-groups) |
 | boundBrandIds | List&lt;Integer&gt; | 否 | 每個元素：正整數 ID，最大 2147483647；最多 10,000 項 |
 | boundCategoryIds | List&lt;Integer&gt; | 否 | 每個元素：正整數 ID，最大 2147483647；最多 10,000 項 |
-| isLibraryDefault | Boolean | 否 | — |
+| productKinds | List&lt;String&gt; | 否 | 適用商品類型，允許值：`single`、`bundle`（1–2 項），預設 `["single"]`。不同商品類型的品牌/分類綁定相互獨立。 |
+| isLibraryDefault | Boolean | 否 | 是否設為商品庫預設範本 |
 | syncStrategy | String | 否 | 允許值：newOnly；預設值："newOnly" |
+| conflictPolicy | String | 否 | 品牌級兜底衝突策略，允許值：`reject`（預設，回傳 `409 template_scope_conflict`）、`reassign`（原子轉移衝突綁定）。 |
 
 **回應參數**： `200`，`result.data`：Template。 [欄位說明](#fields-Template)
 
@@ -1186,6 +1216,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
       "name": "Example template",
       "description": null,
       "enabled": true,
+      "productKinds": [
+        "single"
+      ],
       "isSystemDefault": false,
       "isLibraryDefault": false,
       "createdAt": "2026-10-08T10:00:00.000Z",
@@ -1261,13 +1294,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 獲取模板詳情
+### 取得範本詳情
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：回傳指定未刪除模板的元資料、綁定及分組／欄位，包括僅供預覽的設定。分組和欄位按 sortOrder、id 升序排列。
+**介面描述**：回傳指定未刪除範本的元資料、綁定及分組／欄位，包括僅供預覽的設定。分組和欄位按 sortOrder、id 升序排列。
 
 所需角色：所有協作者角色。
 
@@ -1278,7 +1311,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | 參數名 | 類型 | 必填 | 描述 |
 | - | - | - | - |
 | service | String | 是 | 服務識別碼，固定為 `getTemplate`。 |
-| id | String | 是 | 不透明的模板 ID；請勿假定其為 UUID 格式。最短 1 個字元；最長 128 個字元 |
+| id | String | 是 | 不透明的範本 ID；請勿假定其為 UUID 格式。最短 1 個字元；最長 128 個字元 |
 
 **回應參數**： `200`，`result.data`：Template。 [欄位說明](#fields-Template)
 
@@ -1308,6 +1341,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
       "name": "Example template",
       "description": null,
       "enabled": true,
+      "productKinds": [
+        "single"
+      ],
       "isSystemDefault": false,
       "isLibraryDefault": false,
       "createdAt": "2026-10-08T10:00:00.000Z",
@@ -1383,34 +1419,36 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 更新模板
+### 更新範本
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：更新模板元資料、綁定關係或分組與欄位定義。省略 `groups` 欄位時保留原分組與欄位定義；提供 `groups` 時完整替換分組和欄位（須保留模板中所有現有系統欄位的 ID、類型、必填與設定不變）。每次更新都會建立新的不可變模板版本，但不會遷移既有商品已固定的模板版本或欄位值；綁定與預設範本設定的變更將對後續新建商品生效。
+**介面描述**：更新範本元資料、綁定關係或分組與欄位定義。省略 `groups` 欄位時保留原分組與欄位定義；提供 `groups` 時完整替換分組和欄位（須保留範本中所有現有系統欄位的 ID、類型、必填與設定不變）。每次更新都會建立新的不可變範本版本，但不會遷移既有商品已固定的範本版本或欄位值；綁定與預設範本設定的變更將對後續新建商品生效。
 
 所需角色：manage。
 
 **請求參數**：
 
-以下業務欄位與 `service` 同層，直接放入 JSON 請求本文，不要使用 `params` 或 `data` 包裝。省略 `groups` 欄位時保留原定義；提供 `groups` 時完整替換，陣列中省略的舊自訂分組和自訂欄位會被刪除，但必須保留所有系統欄位與預設分組。請保留需要繼續使用的分組和欄位 ID。每次成功寫入都會創建新的不可變版本，包括僅更新中繼資料的情況。
+以下業務欄位與 `service` 同層，直接放入 JSON 請求本文，不要使用 `params` 或 `data` 包裝。省略 `groups` 欄位時保留原定義；提供 `groups` 時完整替換，陣列中省略的舊自訂分組和自訂欄位會被刪除，但必須保留所有系統欄位與預設分組。請保留需要繼續使用的分組和欄位 ID。每次成功寫入都會建立新的不可變版本，包括僅更新中繼資料的情況。
 
 不接受未定義欄位；除 `service` 和 `id` 外，至少需傳入一個待更新欄位。
 
 | 參數名 | 類型 | 必填 | 描述 |
 | - | - | - | - |
 | service | String | 是 | 服務識別碼，固定為 `updateTemplate`。 |
-| id | String | 是 | 不透明的模板 ID；請勿假定其為 UUID 格式。最短 1 個字元；最長 128 個字元 |
+| id | String | 是 | 不透明的範本 ID；請勿假定其為 UUID 格式。最短 1 個字元；最長 128 個字元 |
 | name | String | 否 | 最短 1 個字元；最長 30 個字元 |
 | description | String | 否 | 最長 50 個字元 |
 | enabled | Boolean | 否 | — |
 | groups | List&lt;TemplateGroupInput&gt; | 否 | 最少 1 項；最多 200 項。巢狀欄位：[範本分組欄位](#template-groups) |
 | boundBrandIds | List&lt;Integer&gt; | 否 | 每個元素：正整數 ID，最大 2147483647；最多 10,000 項 |
 | boundCategoryIds | List&lt;Integer&gt; | 否 | 每個元素：正整數 ID，最大 2147483647；最多 10,000 項 |
-| isLibraryDefault | Boolean | 否 | — |
+| productKinds | List&lt;String&gt; | 否 | 適用商品類型，允許值：`single`、`bundle`（1–2 項）；省略時保留原適用範圍。 |
+| isLibraryDefault | Boolean | 否 | 是否設為商品庫預設範本 |
 | syncStrategy | String | 否 | 允許值：newOnly；預設值："newOnly" |
+| conflictPolicy | String | 否 | 品牌級兜底衝突策略，允許值：`reject`（預設，回傳 `409 template_scope_conflict`）、`reassign`（原子轉移衝突綁定）。 |
 
 **回應參數**： `200`，`result.data`：Template。 [欄位說明](#fields-Template)
 
@@ -1441,6 +1479,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
       "name": "Example template",
       "description": "Updated by API",
       "enabled": true,
+      "productKinds": [
+        "single"
+      ],
       "isSystemDefault": false,
       "isLibraryDefault": false,
       "createdAt": "2026-10-08T10:00:00.000Z",
@@ -1516,7 +1557,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 刪除模板
+### 刪除範本
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
@@ -1535,7 +1576,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | 參數名 | 類型 | 必填 | 描述 |
 | - | - | - | - |
 | service | String | 是 | 服務識別碼，固定為 `deleteTemplate`。 |
-| id | String | 是 | 不透明的模板 ID；請勿假定其為 UUID 格式。最短 1 個字元；最長 128 個字元 |
+| id | String | 是 | 不透明的範本 ID；請勿假定其為 UUID 格式。最短 1 個字元；最長 128 個字元 |
 | replacementForLibraryDefault | String | 否 | 刪除商品庫預設範本時必填。最短 1 個字元；最長 128 個字元 |
 
 **回應參數**： `200`，`result.data`：DeletedTemplateId。 回傳 `result.data.id`，即已刪除的資源 ID。
@@ -1578,13 +1619,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 ## 商品
 
 <details id="template-pins-and-field-values">
+<summary>範本版本與自訂欄位</summary>
 
-自訂 `image` / `file` 欄位現在支援顯式素材庫引用：`[{"damAssetId":435627}]`。既有數字陣列仍表示內部檔案引用 ID，兩種 ID 不會自動互換。伺服器以呼叫者在素材庫中的權限查詢素材，並依固定模板版本校驗類型、大小和數量；不可存取或不存在的素材不會寫入。`relatedAssetIds` 支持使用顯式 `{ "damAssetId": value }` 對象關聯 DAM 素材
-<summary>模板版本與自訂欄位</summary>
+自訂 `image` / `file` 欄位支援顯式素材庫引用：`[{"damAssetId":435627}]`。既有數字陣列仍表示內部檔案引用 ID，兩種 ID 不會自動互換。伺服器以呼叫者在素材庫中的權限查詢素材，並依固定範本版本校驗類型、大小和數量；不可存取或不存在的素材不會寫入。預設「關聯素材」欄位也支援在 `relatedAssetIds` 中傳入顯式 DAM 素材引用，詳見[預設「關聯素材」欄位](#default-related-assets-field)。
 
-商品建立時儲存模板版本。讀取 `templateDefinition` 解釋 `templateFields`；後續模板變更或刪除不影響這個版本，`updateProduct` 不能更換模板。`templateFields` 以固定版本中的**自訂欄位 ID**（`isSystemField: false` 的 `field.id`）為鍵，更新時淺合併；省略的欄位保持不變。系統欄位（`name`、`sku`、`brand`、`category`、`description`、`mainImage`）必須透過頂層請求參數傳入，傳入 `templateFields` 會被拒絕。
+商品建立時儲存範本版本。讀取 `templateDefinition` 解釋 `templateFields`；後續範本變更或刪除不影響這個版本，`updateProduct` 不能更換範本。`templateFields` 以固定版本中的**自訂欄位 ID**（`isSystemField: false` 的 `field.id`）為鍵，更新時淺合併；省略的欄位保持不變。系統欄位（`name`、`sku`、`brand`、`category`、`description`、`mainImage`）必須透過頂層請求參數傳入，傳入 `templateFields` 會被拒絕。
 
-明確提供的 `templateId` 優先；否則，有 `categoryId` 時依次查找分類、祖先分類、品牌和商品庫預設模板。沒有分類時只考慮商品庫預設模板，即使傳入了品牌。
+明確提供的 `templateId` 優先；否則，有 `categoryId` 時依次查找分類、祖先分類、品牌和商品庫預設範本。沒有分類時只考慮商品庫預設範本，即使傳入了品牌。
 
 | 欄位類型 | 輸入格式與校驗規則 |
 | --- | --- |
@@ -1602,15 +1643,15 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 所有自訂欄位的輸入值均不接受根值 `null`；省略欄位可保留原值。
 
-草稿可缺少必填值，但提交和合併後的欄位仍須滿足類型／選項規則；發布或編輯已發布商品會驗證完整商品。一次寫入的全部媒體引用（`coverAssetId`、`imageAssetIds`、`relatedAssetIds` 及所有自訂 `image`/`file` 欄位）合計最多 100 個，只接受本商品庫既有的素材 ID（`listAssets` 回傳的 `id`）。媒體列表省略時保留，`[]` 清空；未傳 `coverAssetId` 時，首張 `imageAssetIds` 圖片成為封面。
+草稿可缺少必填值，但提交和合併後的欄位仍須滿足類型／選項規則；發布或編輯已發布商品會驗證完整商品。一次寫入的全部媒體引用（`coverAssetId`、`imageAssetIds`、`relatedAssetIds` 及所有自訂 `image`/`file` 欄位）合計最多 100 個，支援顯式 `damAssetId` 物件（於 `relatedAssetIds` 與自訂 `image`/`file` 欄位）及相容的內部檔案引用 ID。媒體列表省略時保留，`[]` 清空；未傳 `coverAssetId` 時，首張 `imageAssetIds` 圖片成為封面。
 
 **將素材庫 PDF 填入商品檔案欄位**
 
-先以 `getProduct` 取得固定模板定義，確認欄位 `id` 與 `type: "file"`。請將 `PDF_FIELD_ID` 換成實際欄位 ID。編輯已發佈商品還需具備發佈權限，並通過完整校驗。無需先呼叫 `getAsset` 或再次上傳 PDF。
+先以 `getProduct` 取得固定範本定義，確認欄位 `id` 與 `type: "file"`。請將 `PDF_FIELD_ID` 換成實際欄位 ID。編輯已發布商品還需具備發布權限，並透過完整校驗。無需先呼叫 `getAsset` 或再次上傳 PDF。
 
 ```bash
 curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
-  --header "Authorization: Bearer ${MUSEDAM_API_KEY}" \
+  --header 'Authorization: Bearer your_api_key' \
   --header 'Content-Type: application/json' \
   --data-raw '{
     "service": "updateProduct",
@@ -1646,47 +1687,99 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 </details>
 
 <details id="media-and-expiry">
-<summary>預覽與下載鏈接</summary>
+<summary>預覽與下載連結</summary>
 
-展示商品媒體時使用 `previewUrl`。需要原文件時，檢查 `downloadUrl`；能預覽不等於有下載權限。
+展示商品媒體時使用 `previewUrl`。需要原檔時，檢查 `downloadUrl`；能預覽不等於有下載權限。
 
-| 鏈接 | 返回條件 | 服務簽發鏈接的有效期上限 |
+| 連結 | 回傳條件 | 服務簽發連結的有效期上限 |
 | --- | --- | --- |
 | 派生預覽 | 具備相應查看權限 | 3600 秒 |
-| 圖片原圖預覽回退 | 僅適用於圖片，`view_only` 也可能返回 | 300 秒 |
+| 圖片原圖預覽回退 | 僅適用於圖片，`view_only` 也可能回傳 | 300 秒 |
 | `downloadUrl` | 關聯可解析且可見，角色為 `usable`、`editable` 或 `manage` | 300 秒 |
 
-所有服務簽發鏈接還受 API key 的到期時間限制。鏈接過期後重新獲取商品數據，不要將簽名 URL 當作素材 ID 保存。
+所有服務簽發連結還受 API key 的到期時間限制。連結過期後重新取得商品資料，不要將簽名 URL 當作素材 ID 保存。
 
-<details>
-<summary>鏈接缺失、舊版媒體和外部預覽如何處理？</summary>
+- 非圖片素材只回傳派生預覽，原始 PDF、壓縮檔和檔案不會作為預覽回退。媒體檔案引用查詢（`listAssets` / `getAsset`）和範本設定只包含預覽連結。
+- 缺少下載權限（如 `view_only` 角色）或關聯無法解析時，會省略 `downloadUrl` 和 `downloadUrlExpiresAt`；具備權限（`usable`、`editable` 或 `manage` 角色）但原檔不可用時，這些值可能為 `null`。
+- 已儲存的外部 DAM 縮圖或預覽，只對未設定過期時間的 API Key 回傳（並排除已知原檔 URL）。若 API Key 設定了 `expiresAt`，過期時間無法驗證的外部預覽會回傳 `null`。
+- 簽名失敗時不會回傳原始儲存位址。
 
-- 非圖片素材只返回派生預覽，原始 PDF、壓縮包和文檔不會作為預覽回退。媒體檔案引用查詢和模板配置只包含預覽。
-- 缺少下載權限（如 `view_only` 角色）或關聯無法解析時，會省略 `downloadUrl` 和 `downloadUrlExpiresAt`；具備權限（`usable`、`editable` 或 `manage` 角色）但原文件不可用時，這些值可能為 null。
-- 已存儲的外部 DAM 縮略圖或預覽，只對未設置過期時間的 API key 返回，並先排除已知原文件 URL。它們的有效期由第三方控制，不保證短有效期，也不保證校驗提供方簽名。
-- API key 設置了 `expiresAt` 時，過期時間無法驗證的外部預覽返回 null。查詢參數中形似簽名的值不能作為可信的過期依據。
-- 服務簽發的鏈接仍遵守上表限制；簽名失敗時不會返回原始存儲 URL。
+上表時長適用於本服務簽發的連結；素材庫回傳的第三方連結依來源服務實際到期時間處理。素材庫引用於讀取時重新核驗呼叫者權限並取得連結。第三方連結無法確認到期時間，或有效期超過 API Key 到期時間時回傳 `null`；不以 PDF 原檔位址作為預覽。
 
 </details>
 
-</details>
+<details id="bundles-and-approvals">
+<summary>單品、組合商品（Bundles）與審批／編輯權限</summary>
 
-上表時長適用於本服務簽發的連結；素材庫回傳的第三方連結依來源服務實際到期時間處理。素材庫引用於讀取時重新核驗呼叫者權限並取得連結。第三方連結無法確認到期時間，或有效期超過 API Key 到期時間時回傳 `null`；不以 PDF 原檔地址作為預覽。
+- **商品類型（`kind`）**：支援 `single`（單品，預設）與 `bundle`（組合商品／套裝）。
+- **建立組合商品規則**：`kind: "bundle"` 時必須提供非空 `name`、`brandId`、`categoryId` 與 `bundleItems`（1–30 個同一品牌下未刪除的去重單品，每項 `quantity` 為 1–99，總件數 `>= 2`）。省略 `spu` 時系統自動產生 `SET-` 編碼（`skuGenerated: true`）；顯式傳入空字串 `""` 會被拒絕。
+- **更新與刪除保護**：
+  - `updateProduct` 傳入與已儲存類型不同的 `kind` 時不會報錯，而是保留商品原有的 `kind` 與 `bundleItems` 並更新其他欄位。
+  - 組合商品不可變更 `brandId`；被有效組合商品引用的單品不可變更 `brandId`，且刪除時回傳 `409 product_in_bundle`。
+  - 發布組合商品時，會校驗組合構成且要求所有組成單品均已處於 `published` 狀態。
+- **分組編輯權限（`editPermissions`）**：非 `manage` 角色嘗試修改設為指定成員可編輯的範本分組、組合清單或關聯素材分組時，回傳 `403 forbidden`。
+- **審批門禁（`409 approval_required`）**：若商品存在審批中流程，或商品庫開啟了發布審批／已發布商品變更審批，則 `setProductStatus`（發布）、`updateProduct`（僅已發布商品；草稿編輯不受變更審批限制）與 `deleteProduct` 會回傳 `409 approval_required`。
 
-<details id="product-media-fields">
-<summary>封面、圖片和關聯素材返回哪些字段？</summary>
-
-`cover` 是一個媒體對象，無封面時為 null；`images`、`relatedAssets` 為媒體對象陣列。自定義圖片/文件值可為陣列或 null，未填寫的字段可能省略。
+**`bundleItems`（`BundleComponent`）回傳欄位**：
 
 | 欄位 | 類型 | 說明 |
 | --- | --- | --- |
-| `id` | 整數或 null | 內部 FilePath ID，不是商品庫 ID 或 DAM 素材 ID。DAM 引用可能返回 `id: null`；返回 `damAssetId` 時請使用該字段。 |
-| `damAssetId` | 整數 | 單個 DAM 素材的 ID，用於引用 DAM 素材的自定義媒體和默認關聯素材。寫回時使用顯式 `{ "damAssetId": value }` 對象；不是 DAM 素材庫或文件夾 ID。 |
-| `name`、`mimeType` | 字串或 null | 文件名、MIME 類型 |
+| `productId` | Integer | 組成單品 ID |
+| `quantity` | Integer | 該單品在組合中的數量（1–99） |
+| `name` | String | 組成單品名稱 |
+| `spu` | String / null | 組成單品 SKU |
+| `status` | String | 組成單品狀態（`draft` / `published`） |
+
+**`includedInBundles`（`ContainingBundle`，僅 `ProductDetail`）回傳欄位**：
+
+| 欄位 | 類型 | 說明 |
+| --- | --- | --- |
+| `id` | Integer | 包含目前單品的有效組合商品 ID |
+| `name` | String | 組合商品名稱 |
+| `spu` | String / null | 組合商品 SKU |
+| `status` | String | 組合商品狀態（`draft` / `published`） |
+| `quantity` | Integer | 目前單品在該組合中的數量（1–99） |
+
+</details>
+
+<details id="default-related-assets-field">
+<summary>預設「關聯素材」欄位（relatedAssetIds）</summary>
+
+內建的「關聯素材」欄位支援在 `createProduct` / `updateProduct` 的 `relatedAssetIds` 中傳入顯式 DAM 素材引用：
+
+```bash
+curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
+  --header 'Authorization: Bearer your_api_key' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "service": "updateProduct",
+  "id": 35,
+  "relatedAssetIds": [
+    {"damAssetId": 435627}
+  ]
+}'
+```
+
+數字項仍表示內部 `FilePath.id`，可以與 DAM 引用物件混合使用。若回傳既有外部 DAM 關聯對應的數字 `FilePath.id`，伺服器會保留其原有 DAM 中繼資料（當與顯式 `{"damAssetId": ...}` 重疊時以顯式物件為準）。呼叫方必須能存取所有引用的 DAM 素材；任一素材不存在或不可存取時，整次寫入會被拒絕。重複引用依輸入順序去重。省略 `relatedAssetIds` 保留原有關聯，傳 `[]` 清空；傳入陣列會替換全部關聯素材。該操作不會上傳、複製檔案或同步 DAM 素材，仍受既有商品、審批和素材分組編輯權限約束。
+
+回應在 `relatedAssets` 中回傳這些引用（DAM 關聯含 `damAssetId`，無內部檔案記錄時 `id` 為 `null`），並在讀取時依目前呼叫方的 DAM 權限重新整理中繼資料與連結；原檔連結需要下載權限。`templateFields` 中的自訂附件欄位獨立於該關聯欄位。
+
+</details>
+
+<details id="product-media-fields">
+<summary>封面、圖片和關聯素材回傳哪些欄位？</summary>
+
+`cover` 是一個媒體物件，無封面時為 null；`images`、`relatedAssets` 為媒體物件陣列。自訂圖片/檔案值可為陣列或 null，未填寫的欄位可能省略。
+
+| 欄位 | 類型 | 說明 |
+| --- | --- | --- |
+| `id` | 整數或 null | 內部 FilePath ID，不是商品庫 ID 或 DAM 素材 ID。DAM 引用可能回傳 `id: null`；回傳 `damAssetId` 時請使用該欄位。 |
+| `damAssetId` | 整數 | 單個 DAM 素材的 ID，用於引用 DAM 素材的自訂媒體和預設關聯素材。寫回時使用顯式 `{ "damAssetId": value }` 物件；不是 DAM 素材庫或資料夾 ID。 |
+| `name`、`mimeType` | 字串或 null | 檔名、MIME 類型 |
 | `size` | 字串或 null | 十進制字節數，如 `"2048"`，不是 JSON 數字 |
 | `width`、`height`、`duration` | 數字或 null | 媒體尺寸和時長 |
 | `previewUrl` | URL 或 null | 用於展示的預覽地址；不可用時為 null |
-| `downloadUrl` | URL 或 null，可省略 | 原文件地址；僅 `usable`、`editable` 或 `manage` 角色返回 |
+| `downloadUrl` | URL 或 null，可省略 | 原檔地址；僅 `usable`、`editable` 或 `manage` 角色回傳 |
 | `downloadUrlExpiresAt` | 時間字串或 null，可省略 | 下載地址的到期時間，RFC 3339 格式 |
 
 </details>
@@ -1697,23 +1790,28 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | 欄位名 | 類型 | 描述 |
 | - | - | - |
 | id | Integer | 資源 ID。正整數 ID，最大 2147483647。 |
+| kind | String | 商品類型：`single`（單品）或 `bundle`（組合商品）。 |
+| skuGenerated | Boolean | SKU 是否由系統自動產生（組合商品省略 `spu` 時為 `true`）。 |
+| bundleItemCount | Integer | 組合包含的去重單品數（單品為 `0`）。 |
+| bundleQuantity | Integer | 組合內單品總件數（單品為 `0`）。 |
+| bundleItems | List&lt;BundleComponent&gt; | 組合清單（單品為空陣列 `[]`）。詳見[單品與組合商品](#bundles-and-approvals) |
 | name | String | 名稱 |
 | spu | String | 商品 SKU。可為 null |
 | description | String | 說明。可為 null |
 | status | String | 當前狀態。允許值：draft、published |
 | brandId | Integer | 品牌 ID。正整數 ID，最大 2147483647；可為 null |
 | categoryId | Integer | 分類 ID。正整數 ID，最大 2147483647；可為 null |
-| ownerUserId | Integer | 所有者用戶 ID。正整數 ID，最大 2147483647；可為 null |
+| ownerUserId | Integer | 所有者使用者 ID。正整數 ID，最大 2147483647；可為 null |
 | publishedAt | String | RFC 3339 時間字串；保留完整精度。草稿時為 `null`。 |
 | createdAt | String | RFC 3339 時間字串；保留完整精度。|
 | updatedAt | String | RFC 3339 時間字串；保留完整精度。|
 | draftReason | String | 商品處於草稿狀態的原因。可為 null |
-| templateId | String | 模板 ID。最短 1 個字元；最長 128 個字元；可為 null |
-| templateVersionId | String | 固定的模板版本 ID。最短 1 個字元；最長 128 個字元；可為 null |
+| templateId | String | 範本 ID。最短 1 個字元；最長 128 個字元；可為 null |
+| templateVersionId | String | 固定的範本版本 ID。最短 1 個字元；最長 128 個字元；可為 null |
 | templateFields | Object | 以穩定範本欄位 ID 為鍵的欄位值。 |
 | cover | Object | 商品封面。不接受未定義欄位；可為 null。巢狀欄位：[封面媒體欄位](#product-media-fields) |
 | images | List&lt;PublicAsset&gt; | 商品圖片。巢狀欄位：[媒體欄位](#product-media-fields) |
-| relatedAssets | List&lt;PublicAsset&gt; | 關聯媒體。寫回 DAM 引用時，將每項的 `damAssetId` 放入顯式引用對象；內部文件使用非 null 的 `id`。不要將整個響應對象作為寫入值提交。 |
+| relatedAssets | List&lt;PublicAsset&gt; | 關聯媒體。寫回 DAM 引用時，將每項的 `damAssetId` 放入顯式引用物件；內部檔案使用非 null 的 `id`。不要將整個回應物件作為寫入值提交。 |
 
 </details>
 
@@ -1724,17 +1822,18 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 | 欄位名 | 類型 | 描述 |
 | - | - | - |
-| templateDefinition | NullableTemplateDefinition | 固定版本的模板定義。巢狀欄位：[商品範本定義](#template-definition) |
+| templateDefinition | NullableTemplateDefinition | 固定版本的範本定義。巢狀欄位：[商品範本定義](#template-definition) |
+| includedInBundles | List&lt;ContainingBundle&gt; | 包含目前單品的可見有效組合商品列表（組合商品為空陣列 `[]`）。詳見[單品與組合商品](#bundles-and-approvals) |
 
 </details>
 
-### 獲取或同步商品列表
+### 取得或同步商品列表
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：普通分頁按 updatedAt/id 降序排序。sync: "true" 時按 (updatedAt,id) 升序排序，使用包含的下界和不包含的固定上界（伺服器時鐘減 30 秒）。全量掃描時省略 updatedAfter；請持續跟隨每個 nextCursor，即使 data 頁為空。游標綁定 key/角色/商品庫/篩選條件/pageSize/邊界。僅在遍歷完畢後原樣保存 syncedUntil；按 id 和 updatedAt 進行重放/去重。持續時間超過 30 秒安全視窗的長交易可能跨越同步週期邊界。見[同步說明](#cycle-protocol)。view_only/usable 僅可見已發佈商品。
+**介面描述**：普通分頁按 updatedAt/id 降序排序。sync: "true" 時按 (updatedAt,id) 升序排序，使用包含的下界和不包含的固定上界（伺服器時鐘減 30 秒）。全量掃描時省略 updatedAfter；請持續跟隨每個 nextCursor，即使 data 頁為空。游標綁定 key/角色/商品庫/篩選條件/pageSize/邊界。僅在遍歷完畢後原樣保存 syncedUntil；按 id 和 updatedAt 進行重放/去重。持續時間超過 30 秒安全視窗的長交易可能跨越同步週期邊界。見[同步說明](#cycle-protocol)。view_only/usable 僅可見已發布商品。
 
 所需角色：所有協作者角色。
 
@@ -1751,9 +1850,10 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | brandId | Integer | 否 | 按本商品庫內的品牌 ID 篩選。正整數 ID，最大 2147483647。 |
 | categoryId | Integer | 否 | 按精確的分類 ID 篩選，不包含其後代分類。正整數 ID，最大 2147483647。 |
 | status | String | 否 | 請求的商品狀態；不會擴大角色可見範圍。允許值：draft、published |
+| kind | String | 否 | 依商品類型篩選，允許值：`single`、`bundle`。同時支援一般分頁與 `sync: "true"` 游標同步（綁定至游標）。 |
 | sync | String | 否 | true 表示使用有界的鍵集同步；false 表示普通分頁。見[同步說明](#cycle-protocol)。允許值：true、false；預設值："false" |
 | updatedAfter | String | 否 | 僅在 sync: "true" 時使用。包含的下界；RFC3339 格式，使用 Z 或時區偏移，0..6 位小數，日曆日期/偏移須有效。請將 syncedUntil 作為字串保存並復用。全量掃描時省略。格式：date-time |
-| cursor | String | 否 | 不透明的續頁令牌，僅在 sync: "true" 時使用。綁定 key、角色、商品庫、邊界、篩選條件和每頁條數。續頁時省略其他參數，或重復傳入等價的值。最短 1 個字元；最長 8,192 個字元 |
+| cursor | String | 否 | 不透明的續頁令牌，僅在 sync: "true" 時使用。綁定 key、角色、商品庫、邊界、篩選條件和每頁條數。續頁時省略其他參數，或重複傳入等價的值。最短 1 個字元；最長 8,192 個字元 |
 
 **回應參數**： `200`，`result.data`：List&lt;ProductSummary&gt;。 [欄位說明](#fields-ProductSummary) 分頁欄位見[請求與回應](#wire-format-and-identifiers)。
 
@@ -1764,7 +1864,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | pageSize | Integer | 每頁數量。最小值：1；最大值：100 |
 | syncedUntil | String | 伺服器時鐘減 30 秒，在整個週期內固定。僅在 nextCursor 為 null 後原樣保存此字串。格式：date-time；須匹配 `^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$` |
 | nextCursor | String | 下一頁游標，掃描結束後為 null。最長 8,192 個字元；可為 null |
-| hasMore | Boolean | 是否還有下一頁同步數據 |
+| hasMore | Boolean | 是否還有下一頁同步資料 |
 
 請求範例：
 
@@ -1775,6 +1875,21 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
   --data-raw '{
   "service": "listProducts",
   "page": 1,
+  "pageSize": 20
+}'
+```
+
+游標增量同步請求範例（續頁時將 `result.pagination.nextCursor` 填入 `cursor`）：
+
+```bash
+curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
+  --header 'Authorization: Bearer your_api_key' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "service": "listProducts",
+  "sync": "true",
+  "kind": "single",
+  "updatedAfter": "2026-10-08T10:01:00.123456Z",
   "pageSize": 20
 }'
 ```
@@ -1791,6 +1906,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "data": [
       {
         "id": 40,
+        "kind": "single",
+        "skuGenerated": false,
+        "bundleItemCount": 0,
+        "bundleQuantity": 0,
+        "bundleItems": [],
         "name": "Example product",
         "spu": "EXAMPLE-001",
         "description": null,
@@ -1846,7 +1966,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 }
 ```
 
-響應示例（同步）：
+回應示例（同步）：
 
 ```json
 {
@@ -1857,6 +1977,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "data": [
       {
         "id": 40,
+        "kind": "single",
+        "skuGenerated": false,
+        "bundleItemCount": 0,
+        "bundleQuantity": 0,
+        "bundleItems": [],
         "name": "Example product",
         "spu": "EXAMPLE-001",
         "description": null,
@@ -1912,7 +2037,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 }
 ```
 
-響應示例（空頁續傳）：
+回應示例（空頁續傳）：
 
 ```json
 {
@@ -1937,36 +2062,38 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 創建草稿商品
+### 建立草稿商品
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：僅建立草稿商品。建立時解析並固定一個模板版本；自訂欄位依據該不可變定義進行校驗。自訂圖片/檔案欄位可引用素材庫 ID（`{"damAssetId":435627}`），並相容內部檔案引用 ID；不支援直接上傳檔案或遠端 URL 匯入。
+**介面描述**：僅建立草稿商品。建立時解析並固定一個範本版本；自訂欄位依據該不可變定義進行校驗。自訂圖片/檔案欄位可引用素材庫 ID（`{"damAssetId":435627}`），並相容內部檔案引用 ID；不支援直接上傳檔案或遠端 URL 匯入。
 
 所需角色：editable 或 manage。
 
 **請求參數**：
 
-以下業務欄位與 `service` 同層，直接放入 JSON 請求本文，不要使用 `params` 或 `data` 包裝。始終建立草稿商品。顯式指定的 `templateId` 必須是同一商品庫中的有效模板，且優先使用。當 `templateId` 省略且提供了 `categoryId` 時，解析順序為：分類或其祖先分類的綁定，然後是該分類所屬品牌的綁定，最後是商品庫預設範本。當 `categoryId` 省略時，即使提供了 `brandId`，也僅考慮商品庫預設範本。若未解析出任何模板，則商品沒有模板。分類必須與最終品牌匹配；`ownerUserId` 必須是同一團隊成員，預設為 `null`，而非 API Key 創建者。`coverAssetId`/`imageAssetIds`/`relatedAssetIds`/自訂媒體欄位合計最多 100 個引用。主圖槽位要求使用圖片類型素材；自訂媒體必須滿足固定版本的數量/大小/類型限制。
+以下業務欄位與 `service` 同層，直接放入 JSON 請求本文，不要使用 `params` 或 `data` 包裝。始終建立草稿商品。顯式指定的 `templateId` 必須是同一商品庫中的有效範本，且優先使用。當 `templateId` 省略且提供了 `categoryId` 時，解析順序為：分類或其祖先分類的綁定，然後是該分類所屬品牌的綁定，最後是商品庫預設範本。當 `categoryId` 省略時，即使提供了 `brandId`，也僅考慮商品庫預設範本。若未解析出任何範本，則商品沒有範本。分類必須與最終品牌匹配；`ownerUserId` 必須是同一團隊成員，預設為 `null`，而非 API Key 建立者。`coverAssetId`/`imageAssetIds`/`relatedAssetIds`/自訂媒體欄位合計最多 100 個引用。主圖槽位要求使用圖片類型素材；自訂媒體必須滿足固定版本的數量/大小/類型限制。
 
 不接受未定義欄位。
 
 | 參數名 | 類型 | 必填 | 描述 |
 | - | - | - | - |
 | service | String | 是 | 服務識別碼，固定為 `createProduct`。 |
-| name | String | 否 | 會去除首尾空白；草稿可省略或為空。最長 255 個字元 |
-| spu | String | 否 | 會去除首尾空白；空白表示清除。在目前商品庫所有商品（含已刪除商品）中唯一。最長 64 個字元 |
+| kind | String | 否 | 商品類型，允許值：`single`（預設）、`bundle`（組合商品）。 |
+| bundleItems | List&lt;BundleItemInput&gt; | 否 | `kind: "bundle"` 時必填（`single` 禁止傳入）：1–30 個同一品牌有效去重單品，每項 `{ "productId": <int>, "quantity": 1..99 }`，總件數 `>= 2`。 |
+| name | String | 否 | 會去除首尾空白；單品草稿可省略或為空，組合商品必填且非空。最長 255 個字元 |
+| spu | String | 否 | 會去除首尾空白；單品傳空字串 `""` 清空為 `null`。在目前商品庫有效（未刪除）商品中唯一，軟刪除 SKU 可重複使用。組合商品省略時自動產生 `SET-` 編碼（傳 `""` 將報錯）。最長 100 個字元 |
 | description | String | 否 | 商品描述。傳空字串 `""` 可清空為 `null`。 |
 | brandId | Integer | 否 | 正整數 ID，最大 2147483647。 |
 | categoryId | Integer | 否 | 正整數 ID，最大 2147483647。 |
 | ownerUserId | Integer | 否 | 正整數 ID，最大 2147483647。 |
 | templateId | String | 否 | 最短 1 個字元；最長 128 個字元 |
-| templateFields | Object | 否 | 以模板中自訂欄位的 `id`（`isSystemField: false`）為鍵；更新時淺合併，省略的欄位保持不變。傳入系統欄位 ID 或未知欄位 ID 會被拒絕。草稿同樣會校驗欄位類型與選項合法性（詳見[模板版本與自訂欄位](#template-pins-and-field-values)）。`image`/`file` 類型的值為 `{"damAssetId":435627}` 物件或相容內部檔案引用 ID 組成的陣列，不能傳 URL 或任意物件。 |
+| templateFields | Object | 否 | 以範本中自訂欄位的 `id`（`isSystemField: false`）為鍵；更新時淺合併，省略的欄位保持不變。傳入系統欄位 ID 或未知欄位 ID 會被拒絕。草稿同樣會校驗欄位類型與選項合法性（詳見[範本版本與自訂欄位](#template-pins-and-field-values)）。`image`/`file` 類型的值為 `{"damAssetId":435627}` 物件或相容內部檔案引用 ID 組成的陣列，不能傳 URL 或任意物件。 |
 | coverAssetId | Integer | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
 | imageAssetIds | List&lt;Integer&gt; | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
-| relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | 否 | 默認“關聯素材”字段，接受內部 FilePath ID 或顯式 `{"damAssetId":435627}` 對象。數字項不代表 DAM 素材 ID。服務端按調用方憑據校驗 DAM 訪問權限，任一素材不可用時拒絕整次寫入。傳入數組會替換全部關聯；省略時保留，傳 [] 清空。不會上傳或複製文件。 |
+| relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | 否 | 預設「關聯素材」欄位，接受內部 FilePath ID 或顯式 `{"damAssetId":435627}` 物件。數字項不代表 DAM 素材 ID。伺服器端按呼叫方憑據校驗 DAM 存取權限，任一素材不可用時拒絕整次寫入。傳入陣列會替換全部關聯；省略時保留，傳 [] 清空。不會上傳或複製檔案。 |
 
 **回應參數**： `200`，`result.data`：ProductDetail。 [欄位說明](#fields-ProductDetail)
 
@@ -1989,6 +2116,25 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 }'
 ```
 
+建立組合商品請求範例（省略 `spu` 自動產生 `SET-` 編碼）：
+
+```bash
+curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
+  --header 'Authorization: Bearer your_api_key' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "service": "createProduct",
+  "kind": "bundle",
+  "name": "Gift Set",
+  "brandId": 10,
+  "categoryId": 20,
+  "bundleItems": [
+    {"productId": 40, "quantity": 1},
+    {"productId": 41, "quantity": 2}
+  ]
+}'
+```
+
 <details id="response-createProduct">
 <summary>回應範例</summary>
 
@@ -2000,6 +2146,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "success": true,
     "data": {
       "id": 40,
+      "kind": "single",
+      "skuGenerated": false,
+      "bundleItemCount": 0,
+      "bundleQuantity": 0,
+      "bundleItems": [],
       "name": "Example product",
       "spu": "EXAMPLE-001",
       "description": null,
@@ -2096,7 +2247,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
             ]
           }
         ]
-      }
+      },
+      "includedInBundles": []
     },
     "code": null,
     "message": null,
@@ -2108,13 +2260,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 獲取商品及其固定版本定義
+### 取得商品及其固定版本定義
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：返回可存取的有效商品及其固定的不可變模板定義，即使原模板後續已變更或被刪除。每次回應都會產生帶簽名的媒體預覽與下載地址；原文件下載地址（`downloadUrl`）僅在角色為 `usable`、`editable` 或 `manage` 時返回。草稿商品對 `view_only` 和 `usable` 角色不可見。
+**介面描述**：回傳可存取的有效商品及其固定的不可變範本定義，即使原範本後續已變更或被刪除。每次回應都會產生帶簽名的媒體預覽與下載地址；原檔下載地址（`downloadUrl`）僅在角色為 `usable`、`editable` 或 `manage` 時回傳。草稿商品對 `view_only` 和 `usable` 角色不可見。
 
 所需角色：所有協作者角色。
 
@@ -2152,6 +2304,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "success": true,
     "data": {
       "id": 40,
+      "kind": "single",
+      "skuGenerated": false,
+      "bundleItemCount": 0,
+      "bundleQuantity": 0,
+      "bundleItems": [],
       "name": "Example product",
       "spu": "EXAMPLE-001",
       "description": null,
@@ -2250,7 +2407,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
             ]
           }
         ]
-      }
+      },
+      "includedInBundles": []
     },
     "code": null,
     "message": null,
@@ -2270,6 +2428,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "success": true,
     "data": {
       "id": 40,
+      "kind": "single",
+      "skuGenerated": false,
+      "bundleItemCount": 0,
+      "bundleQuantity": 0,
+      "bundleItems": [],
       "name": "Example product",
       "spu": "EXAMPLE-001",
       "description": null,
@@ -2287,7 +2450,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
       "cover": null,
       "images": [],
       "relatedAssets": [],
-      "templateDefinition": null
+      "templateDefinition": null,
+      "includedInBundles": []
     },
     "code": null,
     "message": null,
@@ -2307,6 +2471,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "success": true,
     "data": {
       "id": 40,
+      "kind": "single",
+      "skuGenerated": false,
+      "bundleItemCount": 0,
+      "bundleQuantity": 0,
+      "bundleItems": [],
       "name": "Example product",
       "spu": "EXAMPLE-001",
       "description": null,
@@ -2409,7 +2578,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
             ]
           }
         ]
-      }
+      },
+      "includedInBundles": []
     },
     "code": null,
     "message": null,
@@ -2427,13 +2597,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **請求方式**： POST
 
-**介面描述**：合併頂層純量/自訂欄位，並替換所提交的媒體列表。始終依據商品建立時固定的模板版本定義進行校驗（即使原模板後續已被刪除）。更新已發佈商品時商品將保持已發佈狀態，且合併後的完整商品狀態必須一次性通過所有必填欄位與媒體校驗。本介面不支援切換商品狀態（`status`）或更換模板（`templateId` / `templateVersionId`）。
+**介面描述**：合併頂層純量/自訂欄位、替換組合清單（`bundleItems`）或媒體列表，並始終依據商品建立時固定的範本版本定義進行校驗。若傳入與已儲存類型不同的 `kind`，會保留原有 `kind` 與 `bundleItems` 並更新其餘欄位。更新已發布商品須具備發布權限、透過完整校驗，且在存在審批中流程或開啟變更審批時回傳 `409 approval_required`（草稿更新不受變更審批限制）；非 `manage` 角色修改受限範本編輯分組時回傳 `403 forbidden`。本介面不支援切換商品狀態（`status`）或更換範本（`templateId` / `templateVersionId`）。
 
 所需角色：editable 或 manage。
 
 **請求參數**：
 
-以下業務欄位與 `service` 同層，直接放入 JSON 請求本文，不要使用 `params` 或 `data` 包裝。省略的欄位保持不變；**除 `service` 和 `id` 外，至少需傳入一個待更新欄位**。支援清空的欄位可傳空字串 `""` 或空陣列 `[]`。`templateFields` 採用按自訂欄位 ID 淺合併；媒體陣列替換對應槽位。若提供 `imageAssetIds` 但未提供 `coverAssetId`，則第一張圖片成為封面。更新已發佈商品時會保持已發佈狀態並校驗最終完整狀態。不接受 `templateId`、`templateVersionId` 和 `status`。
+以下業務欄位與 `service` 同層，直接放入 JSON 請求本文，不要使用 `params` 或 `data` 包裝。省略的欄位保持不變；**除 `service` 和 `id` 外，至少需傳入一個待更新欄位**。支援清空的欄位可傳空字串 `""` 或空陣列 `[]`。`templateFields` 採用按自訂欄位 ID 淺合併；媒體陣列替換對應槽位。若提供 `imageAssetIds` 但未提供 `coverAssetId`，則第一張圖片成為封面。更新已發布商品時會保持已發布狀態並校驗最終完整狀態。不接受 `templateId`、`templateVersionId` 和 `status`。
 
 不接受未定義欄位。
 
@@ -2441,16 +2611,18 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | - | - | - | - |
 | service | String | 是 | 服務識別碼，固定為 `updateProduct`。 |
 | id | Integer | 是 | 正的有符號 32 位資源 ID。正整數 ID，最大 2147483647。 |
+| kind | String | 否 | 商品類型（`single` / `bundle`）。若傳入值與已儲存類型不同，保留原有 `kind` 與 `bundleItems` 並更新其他欄位。 |
+| bundleItems | List&lt;BundleItemInput&gt; | 否 | 僅適用於組合商品，整體替換組合清單（1–30 個同品牌有效去重單品，每項數量 1–99，總件數 `>= 2`）。 |
 | name | String | 否 | 會去除首尾空白；草稿可省略或為空。最長 255 個字元 |
-| spu | String | 否 | 會去除首尾空白；空白表示清除。在目前商品庫所有商品（含已刪除商品）中唯一。最長 64 個字元 |
+| spu | String | 否 | 會去除首尾空白；單品傳空字串 `""` 清空為 `null`。在目前商品庫有效（未刪除）商品中唯一，軟刪除 SKU 可重複使用。最長 100 個字元 |
 | description | String | 否 | 商品描述。傳空字串 `""` 可清空為 `null`。 |
 | brandId | Integer | 否 | 正整數 ID，最大 2147483647。 |
 | categoryId | Integer | 否 | 正整數 ID，最大 2147483647。 |
 | ownerUserId | Integer | 否 | 正整數 ID，最大 2147483647。 |
-| templateFields | Object | 否 | 以模板中自訂欄位的 `id`（`isSystemField: false`）為鍵；更新時淺合併，省略的欄位保持不變。傳入系統欄位 ID 或未知欄位 ID 會被拒絕。草稿同樣會校驗欄位類型與選項合法性（詳見[模板版本與自訂欄位](#template-pins-and-field-values)）。`image`/`file` 類型的值為 `{"damAssetId":435627}` 物件或相容內部檔案引用 ID 組成的陣列，不能傳 URL 或任意物件。始終依據商品固定的模板版本進行校驗，即使原模板已被刪除。 |
+| templateFields | Object | 否 | 以範本中自訂欄位的 `id`（`isSystemField: false`）為鍵；更新時淺合併，省略的欄位保持不變。傳入系統欄位 ID 或未知欄位 ID 會被拒絕。草稿同樣會校驗欄位類型與選項合法性（詳見[範本版本與自訂欄位](#template-pins-and-field-values)）。`image`/`file` 類型的值為 `{"damAssetId":435627}` 物件或相容內部檔案引用 ID 組成的陣列，不能傳 URL 或任意物件。始終依據商品固定的範本版本進行校驗，即使原範本已被刪除。 |
 | coverAssetId | Integer | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
 | imageAssetIds | List&lt;Integer&gt; | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
-| relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | 否 | 默認“關聯素材”字段，接受內部 FilePath ID 或顯式 `{"damAssetId":435627}` 對象。數字項不代表 DAM 素材 ID。服務端按調用方憑據校驗 DAM 訪問權限，任一素材不可用時拒絕整次寫入。傳入數組會替換全部關聯；省略時保留，傳 [] 清空。不會上傳或複製文件。 |
+| relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | 否 | 預設「關聯素材」欄位，接受內部 FilePath ID 或顯式 `{"damAssetId":435627}` 物件。數字項不代表 DAM 素材 ID。伺服器端按呼叫方憑據校驗 DAM 存取權限，任一素材不可用時拒絕整次寫入。傳入陣列會替換全部關聯；省略時保留，傳 [] 清空。不會上傳或複製檔案。 |
 
 **回應參數**： `200`，`result.data`：ProductDetail。 [欄位說明](#fields-ProductDetail)
 
@@ -2481,6 +2653,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "success": true,
     "data": {
       "id": 40,
+      "kind": "single",
+      "skuGenerated": false,
+      "bundleItemCount": 0,
+      "bundleQuantity": 0,
+      "bundleItems": [],
       "name": "Example product",
       "spu": "EXAMPLE-001",
       "description": "Updated by API",
@@ -2579,7 +2756,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
             ]
           }
         ]
-      }
+      },
+      "includedInBundles": []
     },
     "code": null,
     "message": null,
@@ -2597,7 +2775,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **請求方式**： POST
 
-**介面描述**：軟刪除一個可見的有效商品（草稿或已發佈商品均可刪除）。歷史模板版本保持不變。重複刪除返回 404。
+**介面描述**：軟刪除目前商品庫中可見的有效商品（草稿或已發布商品均可刪除）。保留歷史範本版本快照不變，軟刪除後的 `spu` 可重複使用。若單品仍被有效組合商品引用回傳 `409 product_in_bundle`；若存在審批中流程回傳 `409 approval_required`；對已刪除商品重複刪除回傳 `404`。
 
 所需角色：editable 或 manage。
 
@@ -2646,19 +2824,19 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 發佈商品或將商品退回草稿
+### 發布商品或將商品退回草稿
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：將商品設為發佈（`published`）或退回草稿（`draft`）。發佈時會校驗綁定模板版本的所有必填/類型/選項/媒體規則；校驗未通過時返回 422 及欄位詳情，且不做任何更改。重複發佈會保留 `publishedAt`，退回草稿會清除該值。不會啟動審批流程。
+**介面描述**：將商品設為發布（`published`）或退回草稿（`draft`）。發布時會校驗綁定範本版本的所有必填/類型/選項/媒體規則（組合商品還會校驗組合構成及所有組成單品均已發布）；校驗未透過時回傳 `422` 及欄位詳情，且不做任何更改。重複發布會保留 `publishedAt`，退回草稿會清除該值。若商品存在審批中流程，或開啟發布審批後嘗試發布，將回傳 `409 approval_required`。
 
 所需角色：editable 或 manage。
 
 **請求參數**：
 
-以下業務欄位與 `service` 同層，直接放入 JSON 請求本文，不要使用 `params` 或 `data` 包裝。發佈會校驗綁定模板版本的所有必填欄位以及當前媒體；失敗時為原子操作。`publishedAt` 在首次發佈時設置，重複發佈時保留，退回草稿時清除。
+以下業務欄位與 `service` 同層，直接放入 JSON 請求本文，不要使用 `params` 或 `data` 包裝。發布會校驗綁定範本版本的所有必填欄位以及當前媒體；失敗時為原子操作。`publishedAt` 在首次發布時設定，重複發布時保留，退回草稿時清除。
 
 不接受未定義欄位。
 
@@ -2694,6 +2872,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "success": true,
     "data": {
       "id": 40,
+      "kind": "single",
+      "skuGenerated": false,
+      "bundleItemCount": 0,
+      "bundleQuantity": 0,
+      "bundleItems": [],
       "name": "Example product",
       "spu": "EXAMPLE-001",
       "description": null,
@@ -2792,7 +2975,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
             ]
           }
         ]
-      }
+      },
+      "includedInBundles": []
     },
     "code": null,
     "message": null,
@@ -2810,13 +2994,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **請求方式**： POST
 
-**介面描述**：在當前 key 的可見性下檢查最多 100 個已知商品 ID。保留順序和重複項，接受空陣列。`not_visible` 不區分已刪除、不存在、屬於其他商品庫以及因角色而隱藏的條目。若您在本地維護了商品快取，可定期調用此介面清理已刪除或不可見的商品。
+**介面描述**：在當前 key 的可見性下檢查最多 100 個已知商品 ID。保留順序和重複項，接受空陣列。`not_visible` 不區分已刪除、不存在、屬於其他商品庫以及因角色而隱藏的條目。若您在本地維護了商品快取，可定期呼叫此介面清理已刪除或不可見的商品。
 
 所需角色：所有協作者角色。
 
 **請求參數**：
 
-以下業務欄位與 `service` 同層，直接放入 JSON 請求本文，不要使用 `params` 或 `data` 包裝。0..100 個 ID。輸出保留輸入順序和重複項；[] 返回 []。
+以下業務欄位與 `service` 同層，直接放入 JSON 請求本文，不要使用 `params` 或 `data` 包裝。0..100 個 ID。輸出保留輸入順序和重複項；[] 回傳 []。
 
 不接受未定義欄位。
 
@@ -2904,7 +3088,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **請求方式**： POST
 
-**介面描述**：列出當前 API Key 可存取的有效非資料夾內部檔案引用（不檢索 DAM 素材，也不查詢商品），按 `id` 升序排列。僅回傳預覽地址（`previewUrl`），不回傳原始檔案下載連結。回傳的 `id` 是內部檔案引用，可用於現有圖片/檔案欄位寫入；`relatedAssetIds` 支持使用顯式 `{ "damAssetId": value }` 對象關聯 DAM 素材；分類圖示使用獨立資源 ID，品牌沒有 `iconAssetId` 欄位。本介面僅查詢既有內部檔案引用，不支援直接上傳檔案。
+**介面描述**：列出當前 API Key 可存取的有效非資料夾內部檔案引用（不檢索 DAM 素材，也不查詢商品），按 `id` 升序排列。僅回傳預覽地址（`previewUrl`），不回傳原始檔案下載連結。回傳的 `id` 是內部檔案引用，可用於現有圖片/檔案欄位寫入；`relatedAssetIds` 支援使用顯式 `{ "damAssetId": value }` 物件關聯 DAM 素材；分類圖示使用獨立資源 ID，品牌沒有 `iconAssetId` 欄位。本介面僅查詢既有內部檔案引用，不支援直接上傳檔案。
 
 所需角色：editable 或 manage。
 
@@ -2972,13 +3156,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 獲取媒體檔案引用詳情
+### 取得媒體檔案引用詳情
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：返回指定內部檔案引用的預覽地址與媒體中繼資料（資料夾或已刪除素材返回 404）。
+**介面描述**：回傳指定內部檔案引用的預覽地址與媒體中繼資料（資料夾或已刪除素材回傳 404）。
 
 所需角色：editable 或 manage。
 
@@ -3039,14 +3223,14 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 <details id="share-access">
 <summary>分享的存取範圍</summary>
 
-分享固定的 1–100 個已發布商品，但展示商品目前內容；退回草稿或刪除的商品會隱藏。訪客無需登入或 API Key。密鑰到期、停用或移除協作者不會自動撤銷既有分享，需要呼叫[撤銷商品分享](#operation-revokeProductShare)。
+分享固定的 1–100 個已發布商品，但展示商品目前內容；退回草稿或刪除的商品會隱藏。透過 Open API（`createProductShare`）建立的分享預設為公開存取（`scope: "public"`），訪客無需登入或 API Key；`listProductShares` 回傳的團隊歷史中可能同時包含在管理後台建立的 `internal`（團隊內部）或 `whitelist`（指定成員）分享。密鑰到期、停用或移除協作者不會自動撤銷既有分享，需要呼叫[撤銷商品分享](#operation-revokeProductShare)。
 
 </details>
 
 <details id="product-snapshot-fields">
-<summary>記錄中的商品快照有哪些字段？</summary>
+<summary>記錄中的商品快照有哪些欄位？</summary>
 
-分享和下載記錄的 `products` 陣列保留操作發生時的商品信息，不隨商品後續修改更新。
+分享和下載記錄的 `products` 陣列保留操作發生時的商品資訊，不隨商品後續修改更新。
 
 | 欄位 | 類型 | 說明 |
 | --- | --- | --- |
@@ -3064,16 +3248,20 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | id | String | 資源 ID |
 | url | String | 分享地址。格式：uri |
 | products | List&lt;ProductLabelSnapshot&gt; | 商品快照。巢狀欄位：[商品快照欄位](#product-snapshot-fields) |
-| createdById | Integer | 創建者用戶 ID。可為 null |
-| createdByApiKeyId | String | 創建者 API key ID。可為 null |
-| createdByName | String | 創建者名稱 |
-| createdAt | String | 創建時間。格式：date-time |
+| createdById | Integer | 建立者使用者 ID。可為 null |
+| createdByApiKeyId | String | 建立者 API key ID。可為 null |
+| createdByName | String | 建立者名稱 |
+| createdAt | String | 建立時間。格式：date-time |
 | expiresAt | String | 過期時間。可為 null；格式：date-time |
 | revokedAt | String | 撤銷時間。可為 null；格式：date-time |
 | allowDownload | Boolean | 是否允許下載 |
-| hasAccessCode | Boolean | 分享是否設置訪問碼 |
+| hasAccessCode | Boolean | 分享是否設定存取碼 |
+| scope | String | 存取範圍：`public`（公開）、`internal`（內部）或 `whitelist`（指定成員）。 |
+| specifiedUser | Boolean | 是否限制僅指定成員可存取。 |
+| memberSlugs | List&lt;String&gt; | 指定成員識別碼列表；未指定時為空陣列 `[]`。 |
+| memberNames | List&lt;String&gt; | 指定成員名稱列表；未指定時為空陣列 `[]`。 |
 | status | String | 當前狀態。允許值：active、expired、revoked |
-| canRevoke | Boolean | 當前調用方是否可撤銷此分享 |
+| canRevoke | Boolean | 當前呼叫方是否可撤銷此分享 |
 
 </details>
 
@@ -3083,7 +3271,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **請求方式**： POST
 
-**介面描述**：按 `createdAt` 和 `id` 倒序列出當前團隊所有成員及 API Key 創建的分享記錄。可選 `productId` 返回包含該商品的完整分享記錄；省略則查詢全團隊。僅接受 `service`、`productId`、`page` 和 `pageSize`，未知欄位返回 422。不會隱式限制為當前 API Key 或創建者的記錄。
+**介面描述**：按 `createdAt` 和 `id` 倒序列出當前團隊所有成員及 API Key 建立的分享記錄。可選 `productId` 回傳包含該商品的完整分享記錄；省略則查詢全團隊。僅接受 `service`、`productId`、`page` 和 `pageSize`，未知欄位回傳 422。不會隱式限制為當前 API Key 或建立者的記錄。
 
 所需角色：manage。
 
@@ -3094,7 +3282,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | 參數名 | 類型 | 必填 | 描述 |
 | - | - | - | - |
 | service | String | 是 | 服務識別碼，固定為 `listProductShares`。 |
-| productId | Integer | 否 | 按單個商品 ID 篩選分享記錄，仍返回該次分享包含的全部商品快照。省略時查詢當前團隊全部記錄。正整數 ID，最大 2147483647。 |
+| productId | Integer | 否 | 按單個商品 ID 篩選分享記錄，仍回傳該次分享包含的全部商品快照。省略時查詢當前團隊全部記錄。正整數 ID，最大 2147483647。 |
 | page | Integer | 否 | 頁碼，正整數，預設 1 |
 | pageSize | Integer | 否 | 每頁筆數，正整數，預設 20，上限 100。 |
 
@@ -3141,6 +3329,10 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
         "revokedAt": null,
         "allowDownload": false,
         "hasAccessCode": false,
+        "scope": "public",
+        "specifiedUser": false,
+        "memberSlugs": [],
+        "memberNames": [],
         "status": "active",
         "canRevoke": true
       }
@@ -3161,13 +3353,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 </details>
 
-### 創建商品分享
+### 建立商品分享
 
 **介面路徑**： https://open.musedam.cc/api/muse/product-api
 
 **請求方式**： POST
 
-**介面描述**：為固定的已發佈商品集合創建分享，必須指定 7/30/90 天有效期。`accessCode` 可選且必須為四位數字。訪問者無需登錄或 API Key；未發佈或已刪除商品會從實時分享中隱藏。創建分享的 API Key 後續變更不會撤銷已生成的團隊分享。
+**介面描述**：為固定的已發布商品集合建立分享，必須指定 7/30/90 天有效期。`accessCode` 可選且必須為四位數字。存取者無需登錄或 API Key；未發布或已刪除商品會從實時分享中隱藏。建立分享的 API Key 後續變更不會撤銷已生成的團隊分享。
 
 所需角色：usable、editable 或 manage。
 
@@ -3228,6 +3420,10 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
       "revokedAt": null,
       "allowDownload": false,
       "hasAccessCode": false,
+      "scope": "public",
+      "specifiedUser": false,
+      "memberSlugs": [],
+      "memberNames": [],
       "status": "active",
       "canRevoke": false
     },
@@ -3247,7 +3443,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **請求方式**： POST
 
-**介面描述**：撤銷當前團隊任意分享。重複撤銷返回原 `revokedAt`。未知或其他團隊的 ID 返回 404。
+**介面描述**：撤銷當前團隊任意分享。重複撤銷回傳原 `revokedAt`。未知或其他團隊的 ID 回傳 404。
 
 所需角色：manage。
 
@@ -3314,15 +3510,15 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 </details>
 
 <details id="file-snapshot-fields">
-<summary>下載記錄中的文件快照有哪些字段？</summary>
+<summary>下載記錄中的檔案快照有哪些欄位？</summary>
 
-下載記錄的 `files` 陣列保留首次接受操作時的文件信息。
+下載記錄的 `files` 陣列保留首次接受操作時的檔案信息。
 
 | 欄位 | 類型 | 說明 |
 | --- | --- | --- |
-| `id` | 字串 | 文件快照標識 |
+| `id` | 字串 | 檔案快照標識 |
 | `productId` | 正整數 | 所屬商品 ID |
-| `name` | 字串 | 當時的文件名 |
+| `name` | 字串 | 當時的檔名 |
 
 </details>
 
@@ -3340,8 +3536,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | actorName | String | 操作者名稱 |
 | shareId | String | 分享 ID。可為 null |
 | products | List&lt;ProductLabelSnapshot&gt; | 商品快照。巢狀欄位：[商品快照欄位](#product-snapshot-fields) |
-| files | List&lt;FileLabelSnapshot&gt; | 文件快照。巢狀欄位：[檔案快照欄位](#file-snapshot-fields) |
-| createdAt | String | 創建時間。格式：date-time |
+| files | List&lt;FileLabelSnapshot&gt; | 檔案快照。巢狀欄位：[檔案快照欄位](#file-snapshot-fields) |
+| createdAt | String | 建立時間。格式：date-time |
 
 </details>
 
@@ -3351,7 +3547,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **請求方式**： POST
 
-**介面描述**：按 `createdAt` 和 `id` 倒序列出當前團隊所有成員、訪客及 API Key 的下載與匯出記錄。可選 `productId` 返回包含該商品的完整操作記錄；省略則查詢全團隊。僅接受 `service`、`productId`、`page` 和 `pageSize`，未知欄位返回 422。不會隱式限制為當前 API Key 或創建者的記錄。
+**介面描述**：按 `createdAt` 和 `id` 倒序列出當前團隊所有成員、訪客及 API Key 的下載與匯出記錄。可選 `productId` 回傳包含該商品的完整操作記錄；省略則查詢全團隊。僅接受 `service`、`productId`、`page` 和 `pageSize`，未知欄位回傳 422。不會隱式限制為當前 API Key 或建立者的記錄。
 
 所需角色：manage。
 
@@ -3362,7 +3558,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | 參數名 | 類型 | 必填 | 描述 |
 | - | - | - | - |
 | service | String | 是 | 服務識別碼，固定為 `listProductDownloads`。 |
-| productId | Integer | 否 | 按一個商品 ID 篩選記錄，仍返回包含其他商品和文件的完整操作。省略時查詢當前團隊全部記錄。正整數 ID，最大 2147483647。 |
+| productId | Integer | 否 | 按一個商品 ID 篩選記錄，仍回傳包含其他商品和檔案的完整操作。省略時查詢當前團隊全部記錄。正整數 ID，最大 2147483647。 |
 | page | Integer | 否 | 頁碼，正整數，預設 1 |
 | pageSize | Integer | 否 | 每頁筆數，正整數，預設 20，上限 100。 |
 
@@ -3432,15 +3628,3 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 ```
 
 </details>
-
-## 默認“關聯素材”字段
-
-內置的“關聯素材”字段支持在 `relatedAssetIds` 中傳入顯式 DAM 素材引用：
-
-```json
-{"service":"updateProduct","id":35,"relatedAssetIds":[{"damAssetId":435627}]}
-```
-
-`createProduct` 也支持該字段。數字項仍表示內部 FilePath ID，可以與 DAM 引用對象混合使用。調用方必須能訪問所有引用的 DAM 素材；任一素材不存在或不可訪問時，整次寫入會被拒絕。重復引用按輸入順序去重。省略 `relatedAssetIds` 保留原有關聯，傳 `[]` 清空；傳入數組會替換全部關聯素材，包括舊版鏈接。該操作不會上傳、複製文件或同步 DAM 素材，仍受現有商品、審批和素材分組編輯權限約束。
-
-響應在 `relatedAssets` 中返回這些引用，包含 `damAssetId`，且 `id: null`。讀取時按當前調用方的 DAM 權限刷新元數據和鏈接；原文件鏈接需要下載權限。`templateFields` 中的自定義附件字段獨立於該關聯字段。

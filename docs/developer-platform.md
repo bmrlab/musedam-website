@@ -50,8 +50,7 @@ MCP 使用 `https://mcp-service.musedam.cc`，默认 cn 不带 query；海外添
 - 替换覆盖正文代码块、行内代码、链接、顶部 Base URL 框、首页接入示例、复制为 Markdown 和 `/markdown/{slug}.md`。普通段落文字不做替换，域名请写在行内代码或链接里。
 - 正文和 `pages*.json` 可写任意一个区域的域名，但不要写「国内为 X，海外为 Y」这类同时列出两个区域的句子。MCP 的 `region` 参数可选值属于参数说明，保留。
 - 环境变量只能在服务端读取，客户端组件（如 `ConnectionExample`）由服务端传入 `region`。
-- 商品库只在国内提供：`product-library` 页面固定按国内区域渲染，不做替换，始终显示 `https://open.musedam.cc/api/muse/product-api`。
-- 海外站隐藏商品库：`region.ts` 的 `MAINLAND_ONLY_PAGES` 列出只在国内提供的页面，海外站的导航、搜索、llms.txt、sitemap、首页卡片与复制提示词都不展示，直接访问返回 404。
+- 商品库 API 文档已在国内与海外站同步开放：`product-library` 页面随部署区域自动替换 `https://open.musedam.cc/api/muse/product-api` / `https://open.musedam.ai/api/muse/product-api`。
 - 其他文档中只属于某个区域的内容，用 `<MainlandOnly>…</MainlandOnly>` / `<OverseasOnly>…</OverseasOnly>` 包裹，块级和行内都可以（如 MCP 工具列表的「商品库」一节和工具总数）。MDX 由同名组件渲染，`pages*.json` 的 Markdown 需写同样的标记，由 `regionalizeDeveloperBlocks()` 处理，被去掉片段里的标题也会从目录中移除。
 
 ## 2026-09-29 对外字段范围确认
@@ -99,8 +98,11 @@ single document. Navigation, search, the document index and sitemap contain only
 the canonical article. Product Library endpoint banners and table formatting are
 selected by document slug, independently of the navigation group.
 
-The original resource schemas come from `bmrlab/musedam-product-library` commit
-`01574a8aeede7682e4e172526367703d05c0e14c`:
+The resource schemas and guides are synchronized with `bmrlab/musedam-product-library` commit
+`0c51003` (2026-12-23, covering bundles, multi-template `conflictPolicy` and
+`template_scope_conflict`, 19 internal error codes including `product_in_bundle`
+and `approval_required`, 100-character business field limits, soft-deleted SKU reuse,
+`ProductShare` scope/member fields, and DAM `damAssetId` media references):
 
 - `docs/open-api/openapi.json`: the English contract, including 17 paths,
   31 operations and 71 schemas.
