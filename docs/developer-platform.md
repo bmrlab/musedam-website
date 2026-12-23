@@ -104,8 +104,8 @@ The resource schemas and guides are synchronized with `bmrlab/musedam-product-li
 and `approval_required`, 100-character business field limits, soft-deleted SKU reuse,
 `ProductShare` scope/member fields, and DAM `damAssetId` media references):
 
-- `docs/open-api/openapi.json`: the English contract, including 17 paths,
-  31 operations and 71 schemas.
+- `docs/open-api/openapi.json`: the English contract, including 15 paths,
+  28 operations and 73 schemas.
 - `docs/open-api/*.md`: English guides.
 - `src/app/developers/open-api/content/zh-CN/`: Chinese guides and the
   description-only OpenAPI localization overlay.

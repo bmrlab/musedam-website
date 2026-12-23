@@ -14279,7 +14279,7 @@
     },
     "forbidden": {
       "status": 403,
-      "description": "The current key role/grants do not authorize the action; published mutations may need products:publish."
+      "description": "No collaborator matches userId in that organization, or its current role/grants do not authorize the action; published mutations may need products:publish."
     },
     "not_found": {
       "status": 404,
@@ -14287,7 +14287,7 @@
     },
     "sku_in_use": {
       "status": 409,
-      "description": "The resulting nonempty product spu conflicts with a product in this library, including soft-deleted products."
+      "description": "The resulting nonempty product spu conflicts with an active product in this library."
     },
     "code_in_use": {
       "status": 409,
@@ -14328,6 +14328,18 @@
     "mutation_response_unavailable": {
       "status": 409,
       "description": "The mutation committed but its authorized representation is unavailable. Use result.code 'mutation_response_unavailable' (result.mutationOutcome: 'committed'). Do not repeat the mutation."
+    },
+    "template_scope_conflict": {
+      "status": 409,
+      "description": "An enabled brand-level fallback template (brand binding with no categories under that brand) conflicts with another enabled fallback template on the same (brandId, productKind). Inspect conflicts or pass conflictPolicy: reassign to transfer the conflicting brand-fallback binding."
+    },
+    "approval_required": {
+      "status": 409,
+      "description": "Publication, changes to a published product, or edits during an active approval must use the existing product approval flow."
+    },
+    "product_in_bundle": {
+      "status": 409,
+      "description": "The single product is referenced by a non-deleted bundle. Remove it from the bundle composition or delete that bundle before deleting the single product."
     }
   },
   "x-limits": {
