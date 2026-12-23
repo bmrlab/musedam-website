@@ -13,7 +13,7 @@ Identifiers belong to separate namespaces, even when their numeric values happen
 
 `coverAssetId` and `imageAssetIds` accept internal file references only; they do not accept DAM reference objects. For example, `relatedAssetIds: [42]` refers to internal file 42, while `relatedAssetIds: [{ "damAssetId": 42 }]` refers to DAM asset 42. The server never guesses or converts between them. For DAM-backed media responses, use the explicit `damAssetId`; a null media `id` does not mean the product ID or library ID should be substituted.
 
-Internal product, brand, category and file IDs are positive integers up to 2147483647. DAM asset IDs are positive safe integers up to 9007199254740991. Organization IDs (`orgId`) identify the authenticated organization, not the product library, a DAM library, or an asset; only trusted gateway callers supply that identity envelope.
+Internal product, brand, category, and file IDs are positive integers up to 2147483647. DAM asset IDs are positive safe integers up to 9007199254740991. Product SKU is named `spu` in API requests and responses (while the template system field `key` remains `sku`); `spu` uniqueness applies only to active (non-deleted) products, so soft-deleted SKUs can be reused. Organization IDs (`orgId`) identify the authenticated organization, not the product library, a DAM library, or an asset; only trusted gateway callers supply that identity envelope.
 
 
 **Business model and API boundary**: Product Library manages products, brands, categories and information templates. Related assets are associations to assets in the DAM asset library, rather than a separate product-library asset entity. The UI selects DAM assets and stores `provider` plus `externalMaterialId`. Custom image/file fields accept the `damAssetId` references below; `relatedAssetIds` accepts explicit DAM references; bare numbers remain internal FilePath IDs. The existing `listAssets` / `getAsset` operations below query internal media file references, not the DAM asset library.
@@ -32,8 +32,8 @@ Choose a role for the operations you need:
 | --- | --- |
 | `view_only` | View brands, categories, information templates, and published products; check product ID visibility. |
 | `usable` | All `view_only` operations, plus obtain signed original `downloadUrl` links when reading products and create product shares (`createProductShare`). |
-| `editable` | All `usable` operations, plus query media file references (`listAssets` / `getAsset`), create and edit products, access drafts, publish, return to draft, and soft-delete products. |
-| `manage` | Manage all resources, including creating/updating/deleting brands, categories, and information templates, revoking shares, and viewing share/download history. |
+| `editable` | All `usable` operations, plus query media file references (`listAssets` / `getAsset`), create and edit products (singles and bundles), access drafts, publish, return to draft, and soft-delete products. Modifying restricted template edit groups (`editPermissions`), bundle composition, or asset groups may return `403 forbidden`. |
+| `manage` | Manage all resources, including creating/updating/deleting brands, categories, and information templates, revoking shares, viewing share/download history, and bypassing template edit-group restrictions. |
 
 Each role includes the preceding role’s permissions. Replace resource IDs in the examples with actual IDs.
 
@@ -119,7 +119,7 @@ List endpoints accept `page` (default `1`) and `pageSize` (default `20`, max `10
 | Category `iconAssetId` | Dedicated category icon asset ID uploaded in the web UI (returned on existing categories). It is distinct from internal file reference IDs returned by `listAssets` and cannot be uploaded or listed via Open API. |
 | `size` | Decimal byte-count string or `null` to avoid precision loss. |
 | Dates | RFC 3339 strings or `null`; preserve all 6 fractional digits in synchronization timestamps. |
-| Product SKU | Named `spu` in the API. |
+| Product SKU | Named `spu` in the API (up to 100 characters); unique among active (non-deleted) products only, so soft-deleted SKUs can be reused. Category `name` and template field `key` also allow up to 100 characters. |
 
 Omit optional fields on update to keep existing values; **do not pass `null` for optional request parameters** (the internal error is `422 validation_failed`, wrapped by the public gateway as described above). Only fields explicitly documented as clearable accept `""` or `[]` to clear. See [Media links](#media-and-expiry) for preview and download URL expiry rules.
 
@@ -136,20 +136,44 @@ Request bodies are limited to 1 MiB. Write, history, and synchronization service
 | --- | --- | --- |
 | 401 | `invalid_credentials` | Invalid or missing API Key; check the `Authorization: Bearer` header. |
 | 401 | `key_inactive` | The API Key is inactive or expired. |
-| 403 | `forbidden` | Insufficient collaborator role permissions. |
+| 403 | `forbidden` | Insufficient collaborator role permissions, restricted template edit group (`editPermissions`) for non-`manage` keys, or inaccessible DAM assets. |
 | 404 | `not_found` | Resource does not exist, was deleted, or is not visible to your role. |
-| 409 | `sku_in_use` | Product `spu` is already in use (including soft-deleted products). |
+| 409 | `sku_in_use` | Product `spu` is already used by another active (non-deleted) product; soft-deleted SKUs can be reused. |
 | 409 | `code_in_use` | Resource code conflict; retry or use a different code. |
 | 409 | `name_in_use` | Sibling category name or template name is already in use. |
 | 409 | `brand_has_dependents` | Brand still has live categories or products; remove or move them first. |
 | 409 | `category_has_products` | Category subtree still has live products; remove or move them first. |
 | 409 | `default_template_replacement_required` | Returned when deleting the library default template without `replacementForLibraryDefault` (if a non-existent, deleted, or self template ID is supplied, `422 validation_failed` is returned). |
+| 409 | `template_scope_conflict` | Brand-level fallback conflict with another enabled template on the same `(brandId, productKind)` when `conflictPolicy` is `"reject"` (default); `result.conflicts` lists the conflicting templates. |
+| 409 | `product_in_bundle` | Single product is still referenced by one or more active bundles; remove it from those bundles before deleting. |
+| 409 | `approval_required` | Product has a pending approval, or publication / published-product change approval is enabled. |
 | 409 | `mutation_response_unavailable` | The mutation committed (`result.mutationOutcome: "committed"`), but its response is unavailable; reconcile state and do not repeat it. |
 | 413 | `payload_too_large` | Request body exceeds 1 MiB. |
 | 422 | `validation_failed` | Validation failed; fix the input using the field details in `result.message`. |
 | 503 | `authentication_unavailable` | Authentication service is temporarily unavailable; retry later. |
 | 503 | `write_conflict` | Write conflict rolled back; wait before retrying. The public gateway does not guarantee forwarding `Retry-After`. |
 | 500 | `internal_server_error` | Server error; keep `traceId` and `result.requestId` and reconcile state before retrying writes. |
+
+**Internal `409 template_scope_conflict` troubleshooting shape** (embedded in `message` on the public gateway; for troubleshooting only):
+
+```json
+{
+  "success": false,
+  "data": null,
+  "code": "template_scope_conflict",
+  "message": "Brand-level fallback template conflict",
+  "requestId": "11111111-1111-4111-8111-111111111111",
+  "conflicts": [
+    {
+      "templateId": "template_existing",
+      "templateName": "Brand Default Template",
+      "brandId": 10,
+      "brandName": "Example brand",
+      "productKind": "single"
+    }
+  ]
+}
+```
 
 </details>
 
@@ -504,7 +528,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 Sibling names must be unique, and parents must belong to the same brand. A brand allows at most 10 levels and 5000 nondeleted nodes. `sortOrder` is a zero-based sibling position: omission appends new or moved categories and preserves position for same-parent updates. Renaming or moving updates descendant paths.
 
-Creation adds a direct library-default template binding only when that template has no brand bindings or includes this brand. Otherwise creation still succeeds, with ancestor, brand, then library-default resolution. Deletion soft-deletes the entire subtree; any nondeleted product in it causes `409 category_has_products` without deleting anything.
+Creation evaluates default-template auto-binding separately per `productKind` (single/bundle): a direct binding is added only when that default template has no brand bindings or already binds this brand plus at least one category under it for that kind; otherwise creation succeeds and falls back to ancestor category, brand, then library default. Deletion soft-deletes the whole subtree (returning `409 category_has_products` if live products exist) and prunes brand bindings on templates that would otherwise be promoted to brand-level fallback after their last bound category under a brand is deleted.
 
 </details>
 
@@ -544,7 +568,7 @@ The business fields below are siblings of `service` in the JSON body. Do not wra
 
 | Parameter | Type | Required | Description |
 | - | - | - | - |
-| service | String | Yes | Service identifier; must be `listCategorys`. |
+| service | String | Yes | Service identifier; must be `listCategorys` (**note the spelling `listCategorys`, not `listCategories`**). |
 | page | Integer | No | Positive page number, default 1. |
 | pageSize | Integer | No | Positive page size, default 20, capped at 100. |
 | brandId | Integer | No | Filter by brand ID within this library. **When omitted, returns all categories across all brands in the current library, with pagination**, not all categories in a single response. Positive integer ID, maximum 2147483647. |
@@ -611,7 +635,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **Method**: POST
 
-**Description**: Creates a live node in the specified brand. Parent must be live in the same brand/library. Max depth 10 and max 5000 live nodes per brand. Sibling names must be unique. The library default template is explicitly bound only when it has no brand bindings or includes this brand; otherwise creation succeeds without an explicit binding, preserving ancestor, brand, then library-default template resolution.
+**Description**: Creates a live node in the specified brand. Parent must be live in the same brand/library. Max depth 10 and max 5000 live nodes per brand. Sibling names must be unique. Default-template auto-binding is evaluated per `productKind` and added only when that default template has no brand bindings or already binds this brand plus at least one category under it.
 
 Required role: manage.
 
@@ -623,7 +647,7 @@ The business fields below are siblings of `service` in the JSON body. Do not wra
 | - | - | - | - |
 | service | String | Yes | Service identifier; must be `createCategory`. |
 | brandId | Integer | Yes | Positive integer ID, maximum 2147483647. |
-| name | String | Yes | Exact value, not trimmed. Must contain non-whitespace and no slash; unique among live siblings. Minimum length 1 characters; Maximum length 64 characters; Must match `^(?=.*\S)[^/]+$` |
+| name | String | Yes | Exact value, not trimmed. Must contain non-whitespace and no slash; unique among live siblings. Minimum length 1 characters; Maximum length 100 characters; Must match `^(?=.*\S)[^/]+$` |
 | parentId | Integer | No | Positive integer ID, maximum 2147483647. |
 | sortOrder | Integer | No | Sibling insertion index, no greater than destination sibling count. Omitted: append on create/move, preserve for same parent. Minimum: 0; Maximum: 5,000 |
 | description | String | No | — |
@@ -763,7 +787,7 @@ The business fields below are siblings of `service` in the JSON body. Do not wra
 | - | - | - | - |
 | service | String | Yes | Service identifier; must be `updateCategory`. |
 | id | Integer | Yes | Positive signed 32-bit resource ID. Positive integer ID, maximum 2147483647. |
-| name | String | No | Exact value, not trimmed. Must contain non-whitespace and no slash; unique among live siblings. Minimum length 1 characters; Maximum length 64 characters; Must match `^(?=.*\S)[^/]+$` |
+| name | String | No | Exact value, not trimmed. Must contain non-whitespace and no slash; unique among live siblings. Minimum length 1 characters; Maximum length 100 characters; Must match `^(?=.*\S)[^/]+$` |
 | parentId | Integer | No | Positive integer ID, maximum 2147483647. |
 | sortOrder | Integer | No | Sibling insertion index, no greater than destination sibling count. Omitted: append on create/move, preserve for same parent. Minimum: 0; Maximum: 5,000 |
 | description | String | No | — |
@@ -825,7 +849,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **Method**: POST
 
-**Description**: Soft-deletes the entire category subtree only if no live products reference any descendant. Does not delete or demote products.
+**Description**: Soft-deletes the entire category subtree only if no live products reference any descendant. Does not delete or demote products, and prunes brand bindings on templates whose last bound category under a brand was deleted so they are not accidentally promoted to brand-level fallback.
 
 Required role: manage.
 
@@ -899,7 +923,7 @@ New fields require `key`, `name`, and `type`. Existing fields require `id`. When
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | string | Required for an existing field, 1–128 characters, belonging to this group. Omit for a new field. |
-| `key` | string | Required for a new field, 1–64 characters. Leading and trailing whitespace is trimmed; must match `^[a-zA-Z0-9_]+$` and be unique across the template; cannot change for existing fields. |
+| `key` | string | Required for a new field, 1–100 characters. Must start with a letter or underscore (`^[a-zA-Z_][a-zA-Z0-9_]*$`) and be unique across the template; cannot change for existing fields. |
 | `name` | string | Required for a new field, 1–128 characters. |
 | `type` | string | Required for a new field. Supported types appear in the configuration table below. |
 | `required` | boolean | Optional. Defaults to `false` for a new field. |
@@ -975,6 +999,7 @@ Each field always returns `id`, `key`, `name`, `type`, `required`, `placeholder`
 | name | String | Name |
 | description | String | Description. May be null |
 | enabled | Boolean | Whether the template is enabled |
+| productKinds | List&lt;String&gt; | Applicable product types (`single` and/or `bundle`; 1–2 items). |
 | isSystemDefault | Boolean | Whether this is the system default template |
 | isLibraryDefault | Boolean | Whether this is the library default template |
 | createdAt | String | RFC 3339 timestamp; preserve full precision.|
@@ -1035,6 +1060,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
         "name": "Example template",
         "description": null,
         "enabled": true,
+        "productKinds": [
+          "single"
+        ],
         "isSystemDefault": false,
         "isLibraryDefault": false,
         "createdAt": "2026-10-08T10:00:00.000Z",
@@ -1123,13 +1151,13 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **Method**: POST
 
-**Description**: Creates a template and an immutable version. syncStrategy is optional and only newOnly is supported. Allows at most 200 fields and leaves existing products unchanged.
+**Description**: Creates a template and an immutable version. Supports `productKinds` (defaults to `["single"]`) and `conflictPolicy` for brand-level fallback conflicts. Multiple templates may share the same brand or category; enabled brand-level fallback (brand bound with no categories under it) is exclusive per `(brandId, productKind)`. `syncStrategy` only supports `newOnly`; allows at most 200 fields and never changes existing products.
 
 Required role: manage.
 
 **Request parameters**:
 
-The business fields below are siblings of `service` in the JSON body. Do not wrap them in `params` or `data`. Trim name/description. At most 200 fields across all groups. Bindings must be same-library, replace the provided binding set, and may move a binding from another template. When selected brands are nonempty, selected categories must belong to those brands. Only newOnly is supported; never bulk-repin existing products.
+The business fields below are siblings of `service` in the JSON body. Do not wrap them in `params` or `data`. Trim name/description. At most 200 fields across all groups. Bindings must belong to the same library. Multiple templates may share brands or categories without stealing bindings; only enabled brand-level fallback conflicts on `(brandId, productKind)` are governed by `conflictPolicy` (`"reject"` by default returning `409 template_scope_conflict` with `conflicts`, or `"reassign"` to transfer atomically). When selected brands are non-empty, selected categories must belong to those brands. Only newOnly is supported; never bulk-repin existing products.
 
 Unknown fields are rejected.
 
@@ -1142,8 +1170,10 @@ Unknown fields are rejected.
 | groups | List&lt;TemplateGroupInput&gt; | Yes | Minimum items 1; Maximum items 200 Nested fields: [Template group fields](#template-groups) |
 | boundBrandIds | List&lt;Integer&gt; | No | Each item: Positive integer ID, maximum 2147483647; Maximum items 10,000 |
 | boundCategoryIds | List&lt;Integer&gt; | No | Each item: Positive integer ID, maximum 2147483647; Maximum items 10,000 |
-| isLibraryDefault | Boolean | No | — |
+| productKinds | List&lt;String&gt; | No | Applicable product types: `single`, `bundle` (1–2 items, default `["single"]`). Bindings are independent per product type. |
+| isLibraryDefault | Boolean | No | Whether to set as the library default template |
 | syncStrategy | String | No | Allowed values: newOnly; Default: "newOnly" |
+| conflictPolicy | String | No | Brand-level fallback conflict policy: `reject` (default, returns `409 template_scope_conflict`) or `reassign` (transfers conflicting fallback atomically). |
 
 **Response fields**: `200`; `result.data`: Template. [field details](#fields-Template)
 
@@ -1186,6 +1216,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
       "name": "Example template",
       "description": null,
       "enabled": true,
+      "productKinds": [
+        "single"
+      ],
       "isSystemDefault": false,
       "isLibraryDefault": false,
       "createdAt": "2026-10-08T10:00:00.000Z",
@@ -1308,6 +1341,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
       "name": "Example template",
       "description": null,
       "enabled": true,
+      "productKinds": [
+        "single"
+      ],
       "isSystemDefault": false,
       "isLibraryDefault": false,
       "createdAt": "2026-10-08T10:00:00.000Z",
@@ -1409,8 +1445,10 @@ Unknown fields are rejected; at least one field to update must be provided in ad
 | groups | List&lt;TemplateGroupInput&gt; | No | Minimum items 1; Maximum items 200 Nested fields: [Template group fields](#template-groups) |
 | boundBrandIds | List&lt;Integer&gt; | No | Each item: Positive integer ID, maximum 2147483647; Maximum items 10,000 |
 | boundCategoryIds | List&lt;Integer&gt; | No | Each item: Positive integer ID, maximum 2147483647; Maximum items 10,000 |
-| isLibraryDefault | Boolean | No | — |
+| productKinds | List&lt;String&gt; | No | Applicable product types: `single`, `bundle` (1–2 items); omit to preserve current scope. |
+| isLibraryDefault | Boolean | No | Whether to set as the library default template |
 | syncStrategy | String | No | Allowed values: newOnly; Default: "newOnly" |
+| conflictPolicy | String | No | Brand-level fallback conflict policy: `reject` (default, returns `409 template_scope_conflict`) or `reassign` (transfers conflicting fallback atomically). |
 
 **Response fields**: `200`; `result.data`: Template. [field details](#fields-Template)
 
@@ -1441,6 +1479,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
       "name": "Example template",
       "description": "Updated by API",
       "enabled": true,
+      "productKinds": [
+        "single"
+      ],
       "isSystemDefault": false,
       "isLibraryDefault": false,
       "createdAt": "2026-10-08T10:00:00.000Z",
@@ -1578,9 +1619,9 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 ## Products
 
 <details id="template-pins-and-field-values">
-
-Custom `image` / `file` fields now accept explicit DAM asset references: `[{"damAssetId":435627}]`. Numeric array items remain legacy internal file-reference IDs; the two ID namespaces never fall back to each other. Assets are resolved using the caller’s DAM permissions and validated against pinned type, size and count constraints. Missing or inaccessible assets are not saved. `relatedAssetIds` also accepts explicit DAM references for the default Related assets field; see below.
 <summary>Pinned templates and custom fields</summary>
+
+Custom `image` / `file` fields accept explicit DAM asset references: `[{"damAssetId":435627}]`. Numeric array items remain legacy internal file-reference IDs; the two ID namespaces never fall back to each other. Assets are resolved using the caller's DAM permissions and validated against pinned type, size, and count constraints. Missing or inaccessible assets are not saved. `relatedAssetIds` also accepts explicit DAM references for the default Related assets field; see [Default Related assets field](#default-related-assets-field).
 
 Products save a template version at creation. Interpret `templateFields` using `templateDefinition`; later template edits or deletion do not change that version. `updateProduct` cannot change the template. `templateFields` uses pinned custom field IDs (`field.id` where `isSystemField: false`) as keys and shallow-merges on update; omitted values remain unchanged. System fields (`name`, `sku`, `brand`, `category`, `description`, `mainImage`) must be passed via top-level request parameters and are rejected in `templateFields`.
 
@@ -1602,7 +1643,7 @@ An explicit `templateId` takes priority. Otherwise a supplied `categoryId` resol
 
 No custom field accepts a root `null` input value. Omit a field to preserve its current value.
 
-Drafts may omit required values, but supplied and merged fields must meet type and option rules. Publication validation checks the complete product. A write may reference at most 100 media items across all fields (`coverAssetId`, `imageAssetIds`, `relatedAssetIds`, and all custom `image`/`file` fields), using existing same-internal file reference IDs (`id` returned by `listAssets`). Omitted media lists stay unchanged; `[]` clears them. Without `coverAssetId`, the first `imageAssetIds` image becomes the cover.
+Drafts may omit required values, but supplied and merged fields must meet type and option rules. Publication validation checks the complete product. A write may reference at most 100 media items across all fields (`coverAssetId`, `imageAssetIds`, `relatedAssetIds`, and all custom `image`/`file` fields), supporting explicit `damAssetId` objects (in `relatedAssetIds` and custom `image`/`file` fields) as well as legacy internal file reference IDs. Omitted media lists stay unchanged; `[]` clears them. Without `coverAssetId`, the first `imageAssetIds` image becomes the cover.
 
 **Attach a DAM PDF to a product file field**
 
@@ -1610,7 +1651,7 @@ Use `getProduct` to obtain the pinned field definition and confirm its `id` and 
 
 ```bash
 curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
-  --header "Authorization: Bearer ${MUSEDAM_API_KEY}" \
+  --header 'Authorization: Bearer your_api_key' \
   --header 'Content-Type: application/json' \
   --data-raw '{
     "service": "updateProduct",
@@ -1658,20 +1699,72 @@ Use `previewUrl` to display product media. For originals, check `downloadUrl`; p
 
 Every service-issued link is also bounded by the API key's expiry. Fetch product data again after a link expires; do not persist signed URLs as asset identifiers.
 
-<details>
-<summary>How do missing links, legacy media, and external previews behave?</summary>
+- Non-image assets only return derived previews. Original PDFs, archives, and documents never serve as preview fallbacks. Media file-reference lookup (`listAssets` / `getAsset`) and template configuration contain previews only.
+- Missing download permission (`view_only` role) or an unresolved association omits `downloadUrl` and `downloadUrlExpiresAt`. With permission (`usable`, `editable`, or `manage` role) but an unavailable original, those values may be `null`.
+- Stored external DAM thumbnails or previews are returned only to API keys without expiry, after excluding known original URLs. The provider controls their lifetime; for an API key with `expiresAt`, an external preview whose expiry cannot be verified returns `null`.
+- Signing failure never falls back to a raw storage URL.
 
-- Non-image assets only return derived previews. Original PDFs, archives, and documents never serve as preview fallbacks. Library asset lookup and template configuration contain previews only.
-- Missing download permission (`view_only` role) or an unresolved association omits `downloadUrl` and `downloadUrlExpiresAt`. With permission (`usable`, `editable`, or `manage` role) but an unavailable original, those values may be null.
-- Stored external DAM thumbnails or previews are returned only to API keys without expiry, after excluding known original URLs. The provider controls their lifetime; short expiry and provider-signature validation are not guaranteed.
-- For an API key with `expiresAt`, an external preview whose expiry cannot be verified is null. Signature-like query parameters are not a trusted expiry source.
-- Service-issued URLs keep the limits above. Signing failure never falls back to a raw storage URL.
+The TTLs above apply to service-signed links; third-party DAM links retain their upstream expiry. DAM references are re-resolved under the caller's permissions when read. Links return `null` when their expiry cannot be verified within a finite API Key lifetime. PDF originals are never used as preview fallbacks.
 
 </details>
 
+<details id="bundles-and-approvals">
+<summary>Single products, bundles, edit permissions, and approvals</summary>
+
+- **Product kind (`kind`)**: Supports `single` (default) and `bundle`.
+- **Creating bundles**: `kind: "bundle"` requires non-empty `name`, `brandId`, `categoryId`, and `bundleItems` (1–30 distinct live single products in the same brand, each with `quantity` 1–99 and total quantity >= 2). Omitting `spu` auto-generates a `SET-` code (`skuGenerated: true`); passing an empty string `""` for a bundle `spu` is rejected.
+- **Update & delete guards**:
+  - Passing a `kind` different from the stored type on `updateProduct` does not fail; it preserves the stored `kind` and `bundleItems` while updating the remaining fields.
+  - Bundle `brandId` is immutable; a single product referenced by an active bundle cannot change `brandId`, and deleting it returns `409 product_in_bundle`.
+  - Publishing a bundle validates its composition and requires all component single products to be `published`.
+- **Template group edit permissions (`editPermissions`)**: Non-`manage` keys receive `403 forbidden` when modifying fields in `"selected"`-mode template groups, bundle composition, or asset groups.
+- **Approval gates (`409 approval_required`)**: If a product has a pending approval, or if publication / published-product change approval is enabled, `setProductStatus` (publish), `updateProduct` (published products only; draft updates skip `changeApprovalRequired`), and `deleteProduct` return `409 approval_required`.
+
+**`bundleItems` (`BundleComponent`) fields**:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `productId` | Integer | Component single product ID |
+| `quantity` | Integer | Quantity of this component in the bundle (1–99) |
+| `name` | String | Component product name |
+| `spu` | String / null | Component SKU |
+| `status` | String | Component status (`draft` / `published`) |
+
+**`includedInBundles` (`ContainingBundle`, `ProductDetail` only) fields**:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | Integer | Visible active bundle ID containing this single product |
+| `name` | String | Bundle name |
+| `spu` | String / null | Bundle SKU |
+| `status` | String | Bundle status (`draft` / `published`) |
+| `quantity` | Integer | Quantity of this single product in that bundle (1–99) |
+
 </details>
 
-The TTLs above apply to service-signed links; third-party DAM links retain their upstream expiry. DAM references are re-resolved under the caller’s permissions when read. Links return null when their expiry cannot be verified within a finite API Key lifetime. PDF originals are never used as preview fallbacks.
+<details id="default-related-assets-field">
+<summary>Default Related assets field (relatedAssetIds)</summary>
+
+The built-in Related assets field accepts explicit DAM references in `createProduct` and `updateProduct`:
+
+```bash
+curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
+  --header 'Authorization: Bearer your_api_key' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "service": "updateProduct",
+  "id": 35,
+  "relatedAssetIds": [
+    {"damAssetId": 435627}
+  ]
+}'
+```
+
+Numeric entries retain their internal `FilePath.id` meaning and may be mixed with DAM reference objects. Echoing an existing numeric `FilePath.id` linked to an external DAM asset preserves its DAM metadata (explicit `{"damAssetId": ...}` takes precedence on overlap). The caller must be able to access every referenced DAM asset; any missing or inaccessible asset rejects the entire write. Duplicates are deduplicated in input order. Omitting `relatedAssetIds` keeps existing links, `[]` clears them, and supplying an array replaces all associations. This never uploads, copies, or syncs DAM files and remains subject to product, approval, and asset-group edit permissions.
+
+Responses return these references in `relatedAssets` (with `damAssetId` and `id: null` when there is no internal file record). Metadata and links are refreshed under the caller's DAM permissions on read; original links require download permission. Custom attachment fields in `templateFields` remain independent.
+
+</details>
 
 <details id="product-media-fields">
 <summary>Which fields do covers, images, and related assets return?</summary>
@@ -1680,7 +1773,7 @@ The TTLs above apply to service-signed links; third-party DAM links retain their
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | Integer or null | Internal file reference ID, or null; not a DAM asset ID. A DAM association without an internal file record may still return media metadata with id null. The current response does not expose provider / externalMaterialId and cannot be used to reconstruct the DAM association identity. |
+| `id` | Integer or null | Internal `FilePath` ID, not a Product Library ID or DAM asset ID. DAM references may return `id: null`; use `damAssetId` when present. |
 | `damAssetId` | Integer | DAM asset ID for DAM-backed custom media and default related assets; use `{ "damAssetId": value }` to write it back. Omitted for legacy file references. |
 | `name`, `mimeType` | String or null | File name and MIME type |
 | `size` | String or null | Decimal byte count, such as `"2048"`; never a JSON number |
@@ -1697,6 +1790,11 @@ The TTLs above apply to service-signed links; third-party DAM links retain their
 | Field | Type | Description |
 | - | - | - |
 | id | Integer | Resource ID. Positive integer ID, maximum 2147483647. |
+| kind | String | Product type: `single` or `bundle`. |
+| skuGenerated | Boolean | Whether `spu` was auto-generated (`true` for bundles created without `spu`). |
+| bundleItemCount | Integer | Distinct component count (`0` for single products). |
+| bundleQuantity | Integer | Total component quantity (`0` for single products). |
+| bundleItems | List&lt;BundleComponent&gt; | Bundle components (`[]` for single products). See [Single products and bundles](#bundles-and-approvals) |
 | name | String | Name |
 | spu | String | Product SKU. May be null |
 | description | String | Description. May be null |
@@ -1725,6 +1823,7 @@ Other fields match the [product list response fields](#fields-ProductSummary).
 | Field | Type | Description |
 | - | - | - |
 | templateDefinition | NullableTemplateDefinition | Pinned template definition. Nested fields: [Product template definition](#template-definition) |
+| includedInBundles | List&lt;ContainingBundle&gt; | Visible active bundles containing this single product (`[]` for bundles). See [Single products and bundles](#bundles-and-approvals) |
 
 </details>
 
@@ -1751,6 +1850,7 @@ The business fields below are siblings of `service` in the JSON body. Do not wra
 | brandId | Integer | No | Filter by brand ID within this library. Positive integer ID, maximum 2147483647. |
 | categoryId | Integer | No | Filter by exact category ID, not its descendants. Positive integer ID, maximum 2147483647. |
 | status | String | No | Requested product status; does not widen role visibility. Allowed values: draft, published |
+| kind | String | No | Filter by product type: `single` or `bundle`. Supported in both ordinary pagination and `sync: "true"` cursor mode (bound to cursor). |
 | sync | String | No | true selects bounded keyset synchronization; false is ordinary pagination. See [Cursor synchronization](#cycle-protocol). Allowed values: true, false; Default: "false" |
 | updatedAfter | String | No | Only with sync: "true". Inclusive lower bound; RFC3339 Z/offset, 0..6 fractional digits, valid calendar/offset. Save and reuse syncedUntil as a string. Omit for a full scan. Format: date-time |
 | cursor | String | No | Opaque continuation token, only with sync: "true" (see [Cursor synchronization](#cycle-protocol)). Binds key, role, library, bounds, filters and page size. On continuation omit other parameters or repeat equivalent values. Minimum length 1 characters; Maximum length 8,192 characters |
@@ -1779,6 +1879,21 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 }'
 ```
 
+Incremental cursor sync request example (pass `result.pagination.nextCursor` in `cursor` for subsequent pages):
+
+```bash
+curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
+  --header 'Authorization: Bearer your_api_key' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "service": "listProducts",
+  "sync": "true",
+  "kind": "single",
+  "updatedAfter": "2026-10-08T10:01:00.123456Z",
+  "pageSize": 20
+}'
+```
+
 <details id="response-listProducts">
 <summary>Response example</summary>
 
@@ -1791,6 +1906,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "data": [
       {
         "id": 40,
+        "kind": "single",
+        "skuGenerated": false,
+        "bundleItemCount": 0,
+        "bundleQuantity": 0,
+        "bundleItems": [],
         "name": "Example product",
         "spu": "EXAMPLE-001",
         "description": null,
@@ -1857,6 +1977,11 @@ Response example (Synchronization):
     "data": [
       {
         "id": 40,
+        "kind": "single",
+        "skuGenerated": false,
+        "bundleItemCount": 0,
+        "bundleQuantity": 0,
+        "bundleItems": [],
         "name": "Example product",
         "spu": "EXAMPLE-001",
         "description": null,
@@ -1943,7 +2068,7 @@ Response example (Empty continuation page):
 
 **Method**: POST
 
-**Description**: Creates a draft product only. Resolves and pins a template version at creation; custom fields validate against that immutable definition. Attach existing same-internal file reference IDs (`id` returned by `listAssets`); direct file upload or remote URL import is not supported.
+**Description**: Creates a draft product (single or bundle; call `setProductStatus` to publish). Resolves and pins a template version matching `kind` at creation; custom fields validate against that immutable definition. Custom `image`/`file` fields and `relatedAssetIds` accept explicit DAM references (`{"damAssetId":435627}`) or legacy internal file reference IDs; direct file upload or remote URL import is not supported.
 
 Required role: editable or manage.
 
@@ -1956,8 +2081,10 @@ Unknown fields are rejected.
 | Parameter | Type | Required | Description |
 | - | - | - | - |
 | service | String | Yes | Service identifier; must be `createProduct`. |
-| name | String | No | Trimmed; optional/empty for draft. Maximum length 255 characters |
-| spu | String | No | Trimmed; blank clears. Unique across all products in the library (including soft-deleted products). Maximum length 64 characters |
+| kind | String | No | Product type: `single` (default) or `bundle`. |
+| bundleItems | List&lt;BundleItemInput&gt; | No | Required when `kind: "bundle"` (rejected for `single`): 1–30 distinct live single products in the same brand, `{ "productId": <int>, "quantity": 1..99 }`, total quantity >= 2. |
+| name | String | No | Trimmed; optional/empty for single drafts, required non-empty for bundles. Maximum length 255 characters |
+| spu | String | No | Trimmed; blank clears to `null` for singles. Unique among active (non-deleted) products only; soft-deleted SKUs can be reused. Omitting `spu` on bundles auto-generates a `SET-` code (explicit `""` is rejected). Maximum length 100 characters |
 | description | String | No | Product description. Pass `""` to clear to `null`. |
 | brandId | Integer | No | Positive integer ID, maximum 2147483647. |
 | categoryId | Integer | No | Positive integer ID, maximum 2147483647. |
@@ -1989,6 +2116,25 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 }'
 ```
 
+Bundle creation request example (omitting `spu` auto-generates a `SET-` code):
+
+```bash
+curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
+  --header 'Authorization: Bearer your_api_key' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "service": "createProduct",
+  "kind": "bundle",
+  "name": "Gift Set",
+  "brandId": 10,
+  "categoryId": 20,
+  "bundleItems": [
+    {"productId": 40, "quantity": 1},
+    {"productId": 41, "quantity": 2}
+  ]
+}'
+```
+
 <details id="response-createProduct">
 <summary>Response example</summary>
 
@@ -2000,6 +2146,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "success": true,
     "data": {
       "id": 40,
+      "kind": "single",
+      "skuGenerated": false,
+      "bundleItemCount": 0,
+      "bundleQuantity": 0,
+      "bundleItems": [],
       "name": "Example product",
       "spu": "EXAMPLE-001",
       "description": null,
@@ -2096,7 +2247,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
             ]
           }
         ]
-      }
+      },
+      "includedInBundles": []
     },
     "code": null,
     "message": null,
@@ -2152,6 +2304,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "success": true,
     "data": {
       "id": 40,
+      "kind": "single",
+      "skuGenerated": false,
+      "bundleItemCount": 0,
+      "bundleQuantity": 0,
+      "bundleItems": [],
       "name": "Example product",
       "spu": "EXAMPLE-001",
       "description": null,
@@ -2250,7 +2407,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
             ]
           }
         ]
-      }
+      },
+      "includedInBundles": []
     },
     "code": null,
     "message": null,
@@ -2270,6 +2428,11 @@ Response example (No template or media):
     "success": true,
     "data": {
       "id": 40,
+      "kind": "single",
+      "skuGenerated": false,
+      "bundleItemCount": 0,
+      "bundleQuantity": 0,
+      "bundleItems": [],
       "name": "Example product",
       "spu": "EXAMPLE-001",
       "description": null,
@@ -2287,7 +2450,8 @@ Response example (No template or media):
       "cover": null,
       "images": [],
       "relatedAssets": [],
-      "templateDefinition": null
+      "templateDefinition": null,
+      "includedInBundles": []
     },
     "code": null,
     "message": null,
@@ -2307,6 +2471,11 @@ Response example (Authorized download):
     "success": true,
     "data": {
       "id": 40,
+      "kind": "single",
+      "skuGenerated": false,
+      "bundleItemCount": 0,
+      "bundleQuantity": 0,
+      "bundleItems": [],
       "name": "Example product",
       "spu": "EXAMPLE-001",
       "description": null,
@@ -2409,7 +2578,8 @@ Response example (Authorized download):
             ]
           }
         ]
-      }
+      },
+      "includedInBundles": []
     },
     "code": null,
     "message": null,
@@ -2427,7 +2597,7 @@ Response example (Authorized download):
 
 **Method**: POST
 
-**Description**: Merges top-level scalar/custom fields and replaces submitted media lists. Validates against the product's pinned immutable template version, even when the live template is deleted. Updating a published product keeps it published and validates all required fields and media rules against the resulting state atomically. Changing status (`status`) or switching templates (`templateId` / `templateVersionId`) is not supported here.
+**Description**: Merges top-level scalar/custom fields, replaces `bundleItems` or submitted media lists, and validates against the immutable pinned template definition. Passing a `kind` different from the stored type preserves stored `kind` and `bundleItems` while updating the other supplied fields. Updating a published product keeps it published, requires publish permission and complete validation, and returns `409 approval_required` when change approval is enabled or an approval is pending (draft updates skip `changeApprovalRequired`). Non-`manage` keys receive `403 forbidden` when modifying restricted template edit groups (`editPermissions`). Does not support changing `status` or replacing the template.
 
 Required role: editable or manage.
 
@@ -2441,8 +2611,10 @@ Unknown fields are rejected.
 | - | - | - | - |
 | service | String | Yes | Service identifier; must be `updateProduct`. |
 | id | Integer | Yes | Positive signed 32-bit resource ID. Positive integer ID, maximum 2147483647. |
+| kind | String | No | Product type (`single` / `bundle`). Passing a value different from the stored type preserves stored `kind` and `bundleItems` while updating other fields. |
+| bundleItems | List&lt;BundleItemInput&gt; | No | Bundles only; replaces the full component list (1–30 distinct same-brand live singles, quantity 1–99, total >= 2). |
 | name | String | No | Trimmed; optional/empty for draft. Maximum length 255 characters |
-| spu | String | No | Trimmed; blank clears. Unique across all products in the library (including soft-deleted products). Maximum length 64 characters |
+| spu | String | No | Trimmed; blank clears to `null` for singles. Unique among active (non-deleted) products only; soft-deleted SKUs can be reused. Maximum length 100 characters |
 | description | String | No | Product description. Pass `""` to clear to `null`. |
 | brandId | Integer | No | Positive integer ID, maximum 2147483647. |
 | categoryId | Integer | No | Positive integer ID, maximum 2147483647. |
@@ -2481,6 +2653,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "success": true,
     "data": {
       "id": 40,
+      "kind": "single",
+      "skuGenerated": false,
+      "bundleItemCount": 0,
+      "bundleQuantity": 0,
+      "bundleItems": [],
       "name": "Example product",
       "spu": "EXAMPLE-001",
       "description": "Updated by API",
@@ -2579,7 +2756,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
             ]
           }
         ]
-      }
+      },
+      "includedInBundles": []
     },
     "code": null,
     "message": null,
@@ -2597,7 +2775,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **Method**: POST
 
-**Description**: Soft-deletes a visible live product in the current library. Leaves historical template version snapshots intact. Repeating a delete on the same product returns `404`.
+**Description**: Soft-deletes a visible live product in the current product library. Leaves historical template version snapshots untouched and frees its `spu` for reuse. Returns `409 product_in_bundle` if referenced by an active bundle, `409 approval_required` if an approval is pending, and `404` if already deleted.
 
 Required role: editable or manage.
 
@@ -2652,7 +2830,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 **Method**: POST
 
-**Description**: Publishes a product or returns a published product to draft. Publishing validates all required fields, field types, options, and main image media rules in the product's pinned template version; invalid state returns `422` with field-level details and makes no changes. `publishedAt` is set on first publication, preserved on repeated publication, and cleared when returning to draft. Status transitions via Open API do not start an approval workflow.
+**Description**: Publishes a product or returns a published product to draft. Publishing validates all required fields, field types, options, and main image media rules in the pinned template version (and for bundles, validates composition and that all component singles are `published`); invalid state returns `422` with field-level details and makes no changes. `publishedAt` is set on first publication, preserved on repeated publication, and cleared when returning to draft. Returns `409 approval_required` when an approval is pending or when publication approval is enabled.
 
 Required role: editable or manage.
 
@@ -2692,6 +2870,11 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
     "success": true,
     "data": {
       "id": 40,
+      "kind": "single",
+      "skuGenerated": false,
+      "bundleItemCount": 0,
+      "bundleQuantity": 0,
+      "bundleItems": [],
       "name": "Example product",
       "spu": "EXAMPLE-001",
       "description": null,
@@ -2790,7 +2973,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
             ]
           }
         ]
-      }
+      },
+      "includedInBundles": []
     },
     "code": null,
     "message": null,
@@ -3037,7 +3221,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 <details id="share-access">
 <summary>Share access</summary>
 
-Shares select 1–100 published products but display their current content. Products moved to draft or deleted are hidden. Visitors need no login or API key. Key expiry, deactivation, or collaborator removal does not revoke existing shares; call [Revoke product share](#operation-revokeProductShare) to stop access.
+Shares select 1–100 published products but display their current content. Products moved to draft or deleted are hidden. Shares created via Open API (`createProductShare`) default to `scope: "public"` and require no visitor login or API key; team history returned by `listProductShares` may also include `internal` or `whitelist` shares created in the web UI. Key expiry, deactivation, or collaborator removal does not revoke existing shares; call [Revoke product share](#operation-revokeProductShare) to stop access.
 
 </details>
 
@@ -3070,6 +3254,10 @@ The `products` array in share and download records preserves product details at 
 | revokedAt | String | Revocation time. May be null; Format: date-time |
 | allowDownload | Boolean | Whether downloads are allowed |
 | hasAccessCode | Boolean | Whether the share requires an access code |
+| scope | String | Audience scope: `public`, `internal`, or `whitelist`. |
+| specifiedUser | Boolean | Whether access is restricted to specified team members. |
+| memberSlugs | List&lt;String&gt; | Authorized member identifiers (`[]` when not restricted). |
+| memberNames | List&lt;String&gt; | Authorized member display names (`[]` when not restricted). |
 | status | String | Current status. Allowed values: active, expired, revoked |
 | canRevoke | Boolean | Whether the current caller may revoke the share (`true` only when called with the `manage` role and the share is not yet revoked). |
 
@@ -3139,6 +3327,10 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
         "revokedAt": null,
         "allowDownload": false,
         "hasAccessCode": false,
+        "scope": "public",
+        "specifiedUser": false,
+        "memberSlugs": [],
+        "memberNames": [],
         "status": "active",
         "canRevoke": true
       }
@@ -3226,6 +3418,10 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
       "revokedAt": null,
       "allowDownload": false,
       "hasAccessCode": false,
+      "scope": "public",
+      "specifiedUser": false,
+      "memberSlugs": [],
+      "memberNames": [],
       "status": "active",
       "canRevoke": false
     },
@@ -3430,15 +3626,3 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 ```
 
 </details>
-
-## Default Related assets field
-
-The built-in Related assets field accepts explicit DAM references in `relatedAssetIds`:
-
-```json
-{"service":"updateProduct","id":35,"relatedAssetIds":[{"damAssetId":435627}]}
-```
-
-`createProduct` accepts the same field. Numeric entries retain their internal FilePath-ID meaning and may be mixed with DAM references. The caller must have access to every DAM asset; a missing or inaccessible asset rejects the entire write. Duplicate references are collapsed in input order. Omit `relatedAssetIds` to preserve existing associations, or send `[]` to clear them. A supplied array replaces all related associations, including legacy links. No upload, file copy, or DAM synchronization is performed. The existing product, approval, and asset-group edit permissions apply.
-
-Responses return these references in `relatedAssets` with `damAssetId` and `id: null`. Metadata and links are refreshed under the current caller's DAM access; original links require download permission. Custom attachment fields in `templateFields` remain independent.

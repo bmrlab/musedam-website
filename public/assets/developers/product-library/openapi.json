@@ -3,7 +3,7 @@
   "info": {
     "title": "Product Library Open API",
     "version": "1.0.0",
-    "description": "Product Library manages products, brands, categories and information templates. Related assets are associations to assets in the DAM asset library, rather than a separate asset entity owned by Product Library. The UI selects DAM assets and stores `provider` plus `externalMaterialId`. Custom image/file fields accept explicit {\"damAssetId\":435627} references. relatedAssetIds remains a legacy internal-file field. The existing `listAssets` / `getAsset` operations below query internal media file references, not the DAM asset library. Existing MuseDAM API keys require explicit team-scoped API Key Collaborator access and fresh caller-key validation upstream. Roles determine capabilities; this API does not manage keys or collaborators. Send POST /api/muse/product-api with Authorization: Bearer <APIKEY> and a flat JSON body containing service and its business parameters. Bodies are capped at 1048576 bytes. The public gateway returns HTTP 200 for successful operations (including creation) and handled failures. Success has code \"0\", result.success true, and resource data in result.data; lists include result.pagination. The observed success message is \"OK\", but wording is not a contract. Handled failures have a nonzero string code and result null: MB100005 for upstream service failures and MO100002 for invalid credentials. Other gateway codes may occur. Never infer success from HTTP 200 alone or parse message as a protocol. Preserve the response traceId; the gateway may replace a submitted traceId. Internal HTTP statuses, headers and error bodies are retained only as diagnostic references in x-internal-responses and x-services; forwarding of Retry-After and X-Request-Id is not guaranteed. Reconcile state before retrying an uncertain mutation. The public API provides no file-download or export operations; browser, member and share downloads are unchanged."
+    "description": "Product Library manages products, brands, categories and information templates. Related assets are associations to assets in the DAM asset library, rather than a separate asset entity owned by Product Library. The UI selects DAM assets and stores `provider` plus `externalMaterialId`. Both custom image/file fields and relatedAssetIds accept explicit {\"damAssetId\":435627} references alongside legacy numeric internal FilePath IDs. The existing `listAssets` / `getAsset` operations below query internal media file references, not the DAM asset library. Existing MuseDAM API keys require explicit team-scoped API Key Collaborator access and fresh caller-key validation upstream. Roles determine capabilities; this API does not manage keys or collaborators. Send POST /api/muse/product-api with Authorization: Bearer <APIKEY> and a flat JSON body containing service and its business parameters. Bodies are capped at 1048576 bytes. The public gateway returns HTTP 200 for successful operations (including creation) and handled failures. Success has code \"0\", result.success true, and resource data in result.data; lists include result.pagination. The observed success message is \"OK\", but wording is not a contract. Handled failures have a nonzero string code and result null: MB100005 for upstream service failures and MO100002 for invalid credentials. Other gateway codes may occur. Never infer success from HTTP 200 alone or parse message as a protocol. Preserve the response traceId; the gateway may replace a submitted traceId. Internal HTTP statuses, headers and error bodies are retained only as diagnostic references in x-internal-responses and x-services; forwarding of Retry-After and X-Request-Id is not guaranteed. Reconcile state before retrying an uncertain mutation. The public API provides no file-download or export operations; browser, member and share downloads are unchanged."
   },
   "servers": [
     {
@@ -189,8 +189,7 @@
                     "service": "updateProduct",
                     "id": 40,
                     "templateFields": {
-                      "field_color": "Blue",
-                      "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                      "field_color": "Blue"
                     }
                   }
                 },
@@ -251,6 +250,25 @@
                 "listProductDownloads": {
                   "value": {
                     "service": "listProductDownloads"
+                  }
+                },
+                "createProduct_bundle_request": {
+                  "value": {
+                    "service": "createProduct",
+                    "kind": "bundle",
+                    "name": "Gift Set",
+                    "brandId": 10,
+                    "categoryId": 20,
+                    "bundleItems": [
+                      {
+                        "productId": 40,
+                        "quantity": 1
+                      },
+                      {
+                        "productId": 41,
+                        "quantity": 2
+                      }
+                    ]
                   }
                 }
               }
@@ -708,6 +726,9 @@
                                   }
                                 ]
                               }
+                            ],
+                            "productKinds": [
+                              "single"
                             ]
                           }
                         ],
@@ -798,6 +819,9 @@
                                 }
                               ]
                             }
+                          ],
+                          "productKinds": [
+                            "single"
                           ]
                         },
                         "code": null,
@@ -881,6 +905,9 @@
                                 }
                               ]
                             }
+                          ],
+                          "productKinds": [
+                            "single"
                           ]
                         },
                         "code": null,
@@ -929,8 +956,7 @@
                             "templateId": "template_example",
                             "templateVersionId": "version_one",
                             "templateFields": {
-                              "field_color": "Blue",
-                              "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                              "field_color": "Blue"
                             },
                             "cover": {
                               "id": 30,
@@ -954,7 +980,12 @@
                                 "previewUrl": "https://media.example.test/preview?signature=example"
                               }
                             ],
-                            "relatedAssets": []
+                            "relatedAssets": [],
+                            "kind": "single",
+                            "skuGenerated": false,
+                            "bundleItemCount": 0,
+                            "bundleQuantity": 0,
+                            "bundleItems": []
                           }
                         ],
                         "code": null,
@@ -993,8 +1024,7 @@
                             "templateId": "template_example",
                             "templateVersionId": "version_one",
                             "templateFields": {
-                              "field_color": "Blue",
-                              "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                              "field_color": "Blue"
                             },
                             "cover": {
                               "id": 30,
@@ -1018,7 +1048,12 @@
                                 "previewUrl": "https://media.example.test/preview?signature=example"
                               }
                             ],
-                            "relatedAssets": []
+                            "relatedAssets": [],
+                            "kind": "single",
+                            "skuGenerated": false,
+                            "bundleItemCount": 0,
+                            "bundleQuantity": 0,
+                            "bundleItems": []
                           }
                         ],
                         "code": null,
@@ -1076,8 +1111,7 @@
                           "templateId": "template_example",
                           "templateVersionId": "version_one",
                           "templateFields": {
-                            "field_color": "Blue",
-                            "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                            "field_color": "Blue"
                           },
                           "cover": {
                             "id": 30,
@@ -1161,7 +1195,13 @@
                                 ]
                               }
                             ]
-                          }
+                          },
+                          "kind": "single",
+                          "skuGenerated": false,
+                          "bundleItemCount": 0,
+                          "bundleQuantity": 0,
+                          "bundleItems": [],
+                          "includedInBundles": []
                         },
                         "code": null,
                         "message": null,
@@ -1191,13 +1231,17 @@
                           "draftReason": null,
                           "templateId": null,
                           "templateVersionId": null,
-                          "templateFields": {
-                            "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
-                          },
+                          "templateFields": {},
                           "cover": null,
                           "images": [],
                           "relatedAssets": [],
-                          "templateDefinition": null
+                          "templateDefinition": null,
+                          "kind": "single",
+                          "skuGenerated": false,
+                          "bundleItemCount": 0,
+                          "bundleQuantity": 0,
+                          "bundleItems": [],
+                          "includedInBundles": []
                         },
                         "code": null,
                         "message": null,
@@ -1228,8 +1272,7 @@
                           "templateId": "template_example",
                           "templateVersionId": "version_one",
                           "templateFields": {
-                            "field_color": "Blue",
-                            "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                            "field_color": "Blue"
                           },
                           "cover": {
                             "id": 30,
@@ -1315,7 +1358,13 @@
                                 ]
                               }
                             ]
-                          }
+                          },
+                          "kind": "single",
+                          "skuGenerated": false,
+                          "bundleItemCount": 0,
+                          "bundleQuantity": 0,
+                          "bundleItems": [],
+                          "includedInBundles": []
                         },
                         "code": null,
                         "message": null,
@@ -1346,8 +1395,7 @@
                           "templateId": "template_example",
                           "templateVersionId": "version_one",
                           "templateFields": {
-                            "field_color": "Blue",
-                            "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                            "field_color": "Blue"
                           },
                           "cover": {
                             "id": 30,
@@ -1431,7 +1479,13 @@
                                 ]
                               }
                             ]
-                          }
+                          },
+                          "kind": "single",
+                          "skuGenerated": false,
+                          "bundleItemCount": 0,
+                          "bundleQuantity": 0,
+                          "bundleItems": [],
+                          "includedInBundles": []
                         },
                         "code": null,
                         "message": null,
@@ -1478,8 +1532,7 @@
                           "templateId": "template_example",
                           "templateVersionId": "version_one",
                           "templateFields": {
-                            "field_color": "Blue",
-                            "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                            "field_color": "Blue"
                           },
                           "cover": {
                             "id": 30,
@@ -1563,7 +1616,13 @@
                                 ]
                               }
                             ]
-                          }
+                          },
+                          "kind": "single",
+                          "skuGenerated": false,
+                          "bundleItemCount": 0,
+                          "bundleQuantity": 0,
+                          "bundleItems": [],
+                          "includedInBundles": []
                         },
                         "code": null,
                         "message": null,
@@ -1675,7 +1734,11 @@
                             "allowDownload": false,
                             "hasAccessCode": false,
                             "status": "active",
-                            "canRevoke": true
+                            "canRevoke": true,
+                            "scope": "public",
+                            "specifiedUser": false,
+                            "memberSlugs": [],
+                            "memberNames": []
                           }
                         ],
                         "code": null,
@@ -1918,6 +1981,9 @@
                                 }
                               ]
                             }
+                          ],
+                          "productKinds": [
+                            "single"
                           ]
                         },
                         "code": null,
@@ -1948,9 +2014,7 @@
                           "draftReason": null,
                           "templateId": "template_example",
                           "templateVersionId": "version_one",
-                          "templateFields": {
-                            "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
-                          },
+                          "templateFields": {},
                           "cover": {
                             "id": 30,
                             "name": "cover.jpg",
@@ -2033,7 +2097,13 @@
                                 ]
                               }
                             ]
-                          }
+                          },
+                          "kind": "single",
+                          "skuGenerated": false,
+                          "bundleItemCount": 0,
+                          "bundleQuantity": 0,
+                          "bundleItems": [],
+                          "includedInBundles": []
                         },
                         "code": null,
                         "message": null,
@@ -2067,7 +2137,11 @@
                           "allowDownload": false,
                           "hasAccessCode": false,
                           "status": "active",
-                          "canRevoke": false
+                          "canRevoke": false,
+                          "scope": "public",
+                          "specifiedUser": false,
+                          "memberSlugs": [],
+                          "memberNames": []
                         },
                         "code": null,
                         "message": null,
@@ -3894,6 +3968,57 @@
                       },
                       "traceId": "product-api-example-001"
                     }
+                  },
+                  "createTemplate_template_scope_conflict": {
+                    "value": {
+                      "code": "0",
+                      "message": "Brand-level fallback template conflict",
+                      "result": {
+                        "success": false,
+                        "data": null,
+                        "code": "template_scope_conflict",
+                        "message": "Brand-level fallback template conflict",
+                        "requestId": "11111111-1111-4111-8111-111111111111",
+                        "conflicts": [
+                          {
+                            "templateId": "template_existing",
+                            "templateName": "Brand Default Template",
+                            "brandId": 10,
+                            "brandName": "Example brand",
+                            "productKind": "single"
+                          }
+                        ]
+                      },
+                      "traceId": "product-api-example-001"
+                    }
+                  },
+                  "deleteProduct_product_in_bundle": {
+                    "value": {
+                      "code": "0",
+                      "message": "Product is referenced by active bundles",
+                      "result": {
+                        "success": false,
+                        "data": null,
+                        "code": "product_in_bundle",
+                        "message": "Product is referenced by active bundles",
+                        "requestId": "11111111-1111-4111-8111-111111111111"
+                      },
+                      "traceId": "product-api-example-001"
+                    }
+                  },
+                  "setProductStatus_approval_required": {
+                    "value": {
+                      "code": "0",
+                      "message": "Approval is required for this product operation",
+                      "result": {
+                        "success": false,
+                        "data": null,
+                        "code": "approval_required",
+                        "message": "Approval is required for this product operation",
+                        "requestId": "11111111-1111-4111-8111-111111111111"
+                      },
+                      "traceId": "product-api-example-001"
+                    }
                   }
                 }
               }
@@ -5647,8 +5772,8 @@
             }
           },
           "listCategorys": {
-            "summary": "List categorys",
-            "description": "Returns a flat live tree ordered by brandId, parentId, sortOrder and id. Optional brand filter; no implicit subtree expansion.",
+            "summary": "List categories",
+            "description": "Note: service name is spelled listCategorys (not listCategories). Returns a flat live tree ordered by brandId, parentId, sortOrder and id. Optional brand filter; no implicit subtree expansion.",
             "tags": [
               "categories"
             ],
@@ -5748,7 +5873,7 @@
           },
           "createCategory": {
             "summary": "Create category",
-            "description": "Creates a live node in the specified brand. Parent must be live in the same brand/library. Max depth 10 and max 5000 live nodes per brand. Sibling names must be unique. The library default template is explicitly bound only when it has no brand bindings or includes this brand; otherwise creation succeeds without an explicit binding, preserving ancestor, brand, then library-default template resolution.",
+            "description": "Creates a live node in the specified brand. Parent must be live in the same brand/library. Max depth 10 and max 5000 live nodes per brand. Sibling names must be unique (max 100 chars). Auto-binds the library default template per productKind only when that default template has no brand bindings or already binds this brand plus at least one category under it for that productKind.",
             "tags": [
               "categories"
             ],
@@ -6030,7 +6155,7 @@
           },
           "deleteCategory": {
             "summary": "Delete category",
-            "description": "Soft-deletes the entire category subtree only if no live products reference any descendant. Does not delete or demote products.",
+            "description": "Soft-deletes the entire category subtree only if no live products reference any descendant. Does not delete or demote products. Prunes brand bindings on templates that would accidentally be promoted to brand-level fallback when their last bound category under a brand is deleted.",
             "tags": [
               "categories"
             ],
@@ -6228,6 +6353,9 @@
                                       }
                                     ]
                                   }
+                                ],
+                                "productKinds": [
+                                  "single"
                                 ]
                               }
                             ],
@@ -6270,7 +6398,7 @@
           },
           "createTemplate": {
             "summary": "Create template",
-            "description": "Creates a template and an immutable version. syncStrategy is optional and only newOnly is supported. Allows at most 200 fields and leaves existing products unchanged.",
+            "description": "Creates a template and an immutable version. Supports productKinds (single and/or bundle, default [\"single\"]) and conflictPolicy (reject by default returning 409 template_scope_conflict, or reassign). Multiple templates may share brands or categories; enabled brand-level fallback is exclusive per (brandId, productKind). syncStrategy is optional and only newOnly is supported. Allows at most 200 fields total and never changes existing products.",
             "tags": [
               "product-info-templates"
             ],
@@ -6380,6 +6508,9 @@
                                     }
                                   ]
                                 }
+                              ],
+                              "productKinds": [
+                                "single"
                               ]
                             },
                             "code": null,
@@ -6403,7 +6534,64 @@
                 "$ref": "#/components/responses/Error404_not_found"
               },
               "409": {
-                "$ref": "#/components/responses/Error409_name_in_use"
+                "description": "Template name already exists (name_in_use) or enabled brand-level fallback conflict (template_scope_conflict when conflictPolicy is reject).",
+                "headers": {
+                  "Cache-Control": {
+                    "$ref": "#/components/headers/Cache-Control"
+                  },
+                  "X-Request-Id": {
+                    "$ref": "#/components/headers/X-Request-Id"
+                  },
+                  "X-Trace-Id": {
+                    "$ref": "#/components/headers/X-Trace-Id"
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    "examples": {
+                      "name_in_use": {
+                        "value": {
+                          "code": "0",
+                          "message": "Resource name is already in use",
+                          "result": {
+                            "success": false,
+                            "data": null,
+                            "code": "name_in_use",
+                            "message": "A unique template name or category sibling name conflicts.",
+                            "requestId": "request_123"
+                          },
+                          "traceId": "product-api-example-001"
+                        }
+                      },
+                      "template_scope_conflict": {
+                        "value": {
+                          "code": "0",
+                          "message": "Brand-level fallback template conflict",
+                          "result": {
+                            "success": false,
+                            "data": null,
+                            "code": "template_scope_conflict",
+                            "message": "Brand-level fallback template conflict",
+                            "requestId": "11111111-1111-4111-8111-111111111111",
+                            "conflicts": [
+                              {
+                                "templateId": "template_existing",
+                                "templateName": "Brand Default Template",
+                                "brandId": 10,
+                                "brandName": "Example brand",
+                                "productKind": "single"
+                              }
+                            ]
+                          },
+                          "traceId": "product-api-example-001"
+                        }
+                      }
+                    }
+                  }
+                }
               },
               "413": {
                 "$ref": "#/components/responses/Error413_payload_too_large"
@@ -6534,6 +6722,9 @@
                                     }
                                   ]
                                 }
+                              ],
+                              "productKinds": [
+                                "single"
                               ]
                             },
                             "code": null,
@@ -6569,7 +6760,7 @@
           },
           "updateTemplate": {
             "summary": "Update template",
-            "description": "Uses the shared browser batch operation. Supplied groups/fields are a complete replacement; omitted groups are preserved. Stable IDs and protected system/default fields are validated. Creates a new immutable version without migrating existing product pins or values; bindings/default changes affect future template resolution.",
+            "description": "Updates template metadata, productKinds, bindings, or replaces groups/fields (omitted groups are preserved). Supports conflictPolicy (reject by default returning 409 template_scope_conflict, or reassign) for enabled brand-level fallback conflicts. Every successful write creates a new immutable version without migrating existing products.",
             "tags": [
               "product-info-templates"
             ],
@@ -6679,6 +6870,9 @@
                                     }
                                   ]
                                 }
+                              ],
+                              "productKinds": [
+                                "single"
                               ]
                             },
                             "code": null,
@@ -6702,7 +6896,64 @@
                 "$ref": "#/components/responses/Error404_not_found"
               },
               "409": {
-                "$ref": "#/components/responses/Error409_name_in_use"
+                "description": "Template name already exists (name_in_use) or enabled brand-level fallback conflict (template_scope_conflict when conflictPolicy is reject).",
+                "headers": {
+                  "Cache-Control": {
+                    "$ref": "#/components/headers/Cache-Control"
+                  },
+                  "X-Request-Id": {
+                    "$ref": "#/components/headers/X-Request-Id"
+                  },
+                  "X-Trace-Id": {
+                    "$ref": "#/components/headers/X-Trace-Id"
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    "examples": {
+                      "name_in_use": {
+                        "value": {
+                          "code": "0",
+                          "message": "Resource name is already in use",
+                          "result": {
+                            "success": false,
+                            "data": null,
+                            "code": "name_in_use",
+                            "message": "A unique template name or category sibling name conflicts.",
+                            "requestId": "request_123"
+                          },
+                          "traceId": "product-api-example-001"
+                        }
+                      },
+                      "template_scope_conflict": {
+                        "value": {
+                          "code": "0",
+                          "message": "Brand-level fallback template conflict",
+                          "result": {
+                            "success": false,
+                            "data": null,
+                            "code": "template_scope_conflict",
+                            "message": "Brand-level fallback template conflict",
+                            "requestId": "11111111-1111-4111-8111-111111111111",
+                            "conflicts": [
+                              {
+                                "templateId": "template_existing",
+                                "templateName": "Brand Default Template",
+                                "brandId": 10,
+                                "brandName": "Example brand",
+                                "productKind": "single"
+                              }
+                            ]
+                          },
+                          "traceId": "product-api-example-001"
+                        }
+                      }
+                    }
+                  }
+                }
               },
               "413": {
                 "$ref": "#/components/responses/Error413_payload_too_large"
@@ -6804,7 +7055,7 @@
           },
           "listProducts": {
             "summary": "List or synchronize products",
-            "description": "Ordinary pagination orders updatedAt/id descending. sync=true uses ascending (updatedAt,id), inclusive lower and exclusive fixed upper bound (server clock minus 30 seconds). A full scan omits updatedAfter; continue every nextCursor, even with an empty data page. Cursor binds key/role/library/filters/pageSize/bounds. Save syncedUntil verbatim only after exhaustion; replay/deduplicate by id and updatedAt. Transactions longer than the 30-second safety window are an accepted v1 limitation. view_only/usable see only published products.",
+            "description": "Supports ordinary pagination (updatedAt/id descending) and sync=true cursor pagination (ascending (updatedAt,id) over [updatedAfter, syncedUntil) with 30s safety lag). Supports filtering by search, brandId, categoryId, status, and kind (single|bundle), all bound into sync cursors. view_only and usable roles see published products only.",
             "tags": [
               "products"
             ],
@@ -6869,8 +7120,7 @@
                                 "templateId": "template_example",
                                 "templateVersionId": "version_one",
                                 "templateFields": {
-                                  "field_color": "Blue",
-                                  "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                                  "field_color": "Blue"
                                 },
                                 "cover": {
                                   "id": 30,
@@ -6894,7 +7144,12 @@
                                     "previewUrl": "https://media.example.test/preview?signature=example"
                                   }
                                 ],
-                                "relatedAssets": []
+                                "relatedAssets": [],
+                                "kind": "single",
+                                "skuGenerated": false,
+                                "bundleItemCount": 0,
+                                "bundleQuantity": 0,
+                                "bundleItems": []
                               }
                             ],
                             "code": null,
@@ -6933,8 +7188,7 @@
                                 "templateId": "template_example",
                                 "templateVersionId": "version_one",
                                 "templateFields": {
-                                  "field_color": "Blue",
-                                  "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                                  "field_color": "Blue"
                                 },
                                 "cover": {
                                   "id": 30,
@@ -6958,7 +7212,12 @@
                                     "previewUrl": "https://media.example.test/preview?signature=example"
                                   }
                                 ],
-                                "relatedAssets": []
+                                "relatedAssets": [],
+                                "kind": "single",
+                                "skuGenerated": false,
+                                "bundleItemCount": 0,
+                                "bundleQuantity": 0,
+                                "bundleItems": []
                               }
                             ],
                             "code": null,
@@ -7020,7 +7279,7 @@
           },
           "createProduct": {
             "summary": "Create a draft product",
-            "description": "Creates draft only. Resolves and pins a template version at creation; template fields validate against that immutable definition. Attach existing same-library FilePath IDs; no upload, remote import or provider write-back.",
+            "description": "Creates a draft product (single or bundle). Resolves and pins a template version matching kind at creation. For bundles, name, brandId, categoryId and bundleItems (1..30 distinct same-brand live singles, quantity 1..99, total >= 2) are required; omitting spu auto-generates a SET- code. spu is unique among active products only (soft-deleted SKUs can be reused, max 100 chars). Custom image/file fields and relatedAssetIds accept {\"damAssetId\":435627} or legacy internal FilePath IDs.",
             "tags": [
               "products"
             ],
@@ -7082,9 +7341,7 @@
                               "draftReason": null,
                               "templateId": "template_example",
                               "templateVersionId": "version_one",
-                              "templateFields": {
-                                "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
-                              },
+                              "templateFields": {},
                               "cover": {
                                 "id": 30,
                                 "name": "cover.jpg",
@@ -7167,7 +7424,13 @@
                                     ]
                                   }
                                 ]
-                              }
+                              },
+                              "kind": "single",
+                              "skuGenerated": false,
+                              "bundleItemCount": 0,
+                              "bundleQuantity": 0,
+                              "bundleItems": [],
+                              "includedInBundles": []
                             },
                             "code": null,
                             "message": null,
@@ -7272,8 +7535,7 @@
                               "templateId": "template_example",
                               "templateVersionId": "version_one",
                               "templateFields": {
-                                "field_color": "Blue",
-                                "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                                "field_color": "Blue"
                               },
                               "cover": {
                                 "id": 30,
@@ -7357,7 +7619,13 @@
                                     ]
                                   }
                                 ]
-                              }
+                              },
+                              "kind": "single",
+                              "skuGenerated": false,
+                              "bundleItemCount": 0,
+                              "bundleQuantity": 0,
+                              "bundleItems": [],
+                              "includedInBundles": []
                             },
                             "code": null,
                             "message": null,
@@ -7387,13 +7655,17 @@
                               "draftReason": null,
                               "templateId": null,
                               "templateVersionId": null,
-                              "templateFields": {
-                                "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
-                              },
+                              "templateFields": {},
                               "cover": null,
                               "images": [],
                               "relatedAssets": [],
-                              "templateDefinition": null
+                              "templateDefinition": null,
+                              "kind": "single",
+                              "skuGenerated": false,
+                              "bundleItemCount": 0,
+                              "bundleQuantity": 0,
+                              "bundleItems": [],
+                              "includedInBundles": []
                             },
                             "code": null,
                             "message": null,
@@ -7424,8 +7696,7 @@
                               "templateId": "template_example",
                               "templateVersionId": "version_one",
                               "templateFields": {
-                                "field_color": "Blue",
-                                "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                                "field_color": "Blue"
                               },
                               "cover": {
                                 "id": 30,
@@ -7511,7 +7782,13 @@
                                     ]
                                   }
                                 ]
-                              }
+                              },
+                              "kind": "single",
+                              "skuGenerated": false,
+                              "bundleItemCount": 0,
+                              "bundleQuantity": 0,
+                              "bundleItems": [],
+                              "includedInBundles": []
                             },
                             "code": null,
                             "message": null,
@@ -7546,7 +7823,7 @@
           },
           "updateProduct": {
             "summary": "Partially update a product",
-            "description": "Merges scalar/custom fields and replaces submitted media lists. Uses the immutable pinned definition, including when the live template is deleted. Published products additionally require products:publish and stay published; full resulting-state validation must pass atomically. Status/template switching is not accepted here.",
+            "description": "Partially updates a product using its immutable pinned template definition. Passing a kind different from stored kind preserves stored kind and bundleItems while updating other fields. Bundle brandId is immutable; singles in active bundles cannot change brandId. Published product updates require publish permission, full publication validation, and return 409 approval_required when change approval is enabled or an approval is pending (draft updates skip changeApprovalRequired). Non-manage keys receive 403 forbidden when modifying fields in restricted editPermissions groups, bundle composition, or asset groups.",
             "tags": [
               "products"
             ],
@@ -7610,8 +7887,7 @@
                               "templateId": "template_example",
                               "templateVersionId": "version_one",
                               "templateFields": {
-                                "field_color": "Blue",
-                                "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                                "field_color": "Blue"
                               },
                               "cover": {
                                 "id": 30,
@@ -7695,7 +7971,13 @@
                                     ]
                                   }
                                 ]
-                              }
+                              },
+                              "kind": "single",
+                              "skuGenerated": false,
+                              "bundleItemCount": 0,
+                              "bundleQuantity": 0,
+                              "bundleItems": [],
+                              "includedInBundles": []
                             },
                             "code": null,
                             "message": null,
@@ -7718,7 +8000,55 @@
                 "$ref": "#/components/responses/Error404_not_found"
               },
               "409": {
-                "$ref": "#/components/responses/Error409_sku_in_use"
+                "description": "Active product spu conflict (sku_in_use) or pending/required change approval (approval_required).",
+                "headers": {
+                  "Cache-Control": {
+                    "$ref": "#/components/headers/Cache-Control"
+                  },
+                  "X-Request-Id": {
+                    "$ref": "#/components/headers/X-Request-Id"
+                  },
+                  "X-Trace-Id": {
+                    "$ref": "#/components/headers/X-Trace-Id"
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    "examples": {
+                      "sku_in_use": {
+                        "value": {
+                          "code": "0",
+                          "message": "Product SKU is already in use",
+                          "result": {
+                            "success": false,
+                            "data": null,
+                            "code": "sku_in_use",
+                            "message": "The resulting nonempty product spu conflicts with a product in this library, including soft-deleted products.",
+                            "requestId": "request_123"
+                          },
+                          "traceId": "product-api-example-001"
+                        }
+                      },
+                      "approval_required": {
+                        "value": {
+                          "code": "0",
+                          "message": "Approval is required for this product operation",
+                          "result": {
+                            "success": false,
+                            "data": null,
+                            "code": "approval_required",
+                            "message": "Approval is required for this product operation",
+                            "requestId": "11111111-1111-4111-8111-111111111111"
+                          },
+                          "traceId": "product-api-example-001"
+                        }
+                      }
+                    }
+                  }
+                }
               },
               "413": {
                 "$ref": "#/components/responses/Error413_payload_too_large"
@@ -7736,7 +8066,7 @@
           },
           "deleteProduct": {
             "summary": "Soft-delete a product",
-            "description": "Soft-deletes a visible live product. Draft requires delete; published requires delete and publish. Leaves historical template versions intact. No provider synchronization. A repeated delete returns 404.",
+            "description": "Soft-deletes a visible live product. Draft requires editable/manage; published also requires publish permission. Returns 409 product_in_bundle if referenced by an active bundle, or 409 approval_required if an approval is pending. Soft-deleted SKUs can be reused.",
             "tags": [
               "products"
             ],
@@ -7806,7 +8136,55 @@
                 "$ref": "#/components/responses/Error404_not_found"
               },
               "409": {
-                "$ref": "#/components/responses/Error409_mutation_response_unavailable"
+                "description": "Single product is referenced by an active bundle (product_in_bundle) or has a pending approval (approval_required).",
+                "headers": {
+                  "Cache-Control": {
+                    "$ref": "#/components/headers/Cache-Control"
+                  },
+                  "X-Request-Id": {
+                    "$ref": "#/components/headers/X-Request-Id"
+                  },
+                  "X-Trace-Id": {
+                    "$ref": "#/components/headers/X-Trace-Id"
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    "examples": {
+                      "product_in_bundle": {
+                        "value": {
+                          "code": "0",
+                          "message": "Product is referenced by active bundles",
+                          "result": {
+                            "success": false,
+                            "data": null,
+                            "code": "product_in_bundle",
+                            "message": "Product is referenced by active bundles",
+                            "requestId": "11111111-1111-4111-8111-111111111111"
+                          },
+                          "traceId": "product-api-example-001"
+                        }
+                      },
+                      "approval_required": {
+                        "value": {
+                          "code": "0",
+                          "message": "Approval is required for this product operation",
+                          "result": {
+                            "success": false,
+                            "data": null,
+                            "code": "approval_required",
+                            "message": "Approval is required for this product operation",
+                            "requestId": "11111111-1111-4111-8111-111111111111"
+                          },
+                          "traceId": "product-api-example-001"
+                        }
+                      }
+                    }
+                  }
+                }
               },
               "413": {
                 "$ref": "#/components/responses/Error413_payload_too_large"
@@ -7824,7 +8202,7 @@
           },
           "setProductStatus": {
             "summary": "Publish or return a product to draft",
-            "description": "Always requires both update and publish grants. Publishing validates all pinned required/type/option/media rules; invalid state returns 422 with field details and makes no changes. Repeated published keeps publishedAt, returning to draft clears it. No approval workflow is started.",
+            "description": "Publishes a product or returns a published product to draft. Requires editable or manage role. Returns 409 approval_required if an approval is pending or publication approval is enabled. Publishing validates all pinned required/type/option/media rules and, for bundles, validates composition and that all component singles are published.",
             "tags": [
               "products"
             ],
@@ -7888,8 +8266,7 @@
                               "templateId": "template_example",
                               "templateVersionId": "version_one",
                               "templateFields": {
-                                "field_color": "Blue",
-                                "description": " Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
+                                "field_color": "Blue"
                               },
                               "cover": {
                                 "id": 30,
@@ -7973,7 +8350,13 @@
                                     ]
                                   }
                                 ]
-                              }
+                              },
+                              "kind": "single",
+                              "skuGenerated": false,
+                              "bundleItemCount": 0,
+                              "bundleQuantity": 0,
+                              "bundleItems": [],
+                              "includedInBundles": []
                             },
                             "code": null,
                             "message": null,
@@ -7996,7 +8379,7 @@
                 "$ref": "#/components/responses/Error404_not_found"
               },
               "409": {
-                "$ref": "#/components/responses/Error409_mutation_response_unavailable"
+                "$ref": "#/components/responses/Error409_approval_required"
               },
               "413": {
                 "$ref": "#/components/responses/Error413_payload_too_large"
@@ -8348,7 +8731,11 @@
                                 "allowDownload": false,
                                 "hasAccessCode": false,
                                 "status": "active",
-                                "canRevoke": true
+                                "canRevoke": true,
+                                "scope": "public",
+                                "specifiedUser": false,
+                                "memberSlugs": [],
+                                "memberNames": []
                               }
                             ],
                             "code": null,
@@ -8457,7 +8844,11 @@
                               "allowDownload": false,
                               "hasAccessCode": false,
                               "status": "active",
-                              "canRevoke": false
+                              "canRevoke": false,
+                              "scope": "public",
+                              "specifiedUser": false,
+                              "memberSlugs": [],
+                              "memberNames": []
                             },
                             "code": null,
                             "message": null,
@@ -8727,11 +9118,6 @@
         "minimum": 1,
         "maximum": 2147483647
       },
-      "TemplateId": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 128
-      },
       "Page": {
         "type": "object",
         "properties": {
@@ -8917,61 +9303,6 @@
         ],
         "additionalProperties": false,
         "description": "Flat tree node. iconAssetId refers to CategoryIconAsset, not FilePath. No icon URL is returned."
-      },
-      "PreviewAsset": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647,
-            "nullable": true,
-            "description": "Internal FilePath ID, not a ProductLibrary ID, DAM asset ID, AssetObject ID, or ProductAsset association ID. May be null for unresolved media or DAM-backed references; use the explicit damAssetId when present."
-          },
-          "name": {
-            "type": "string",
-            "nullable": true
-          },
-          "mimeType": {
-            "type": "string",
-            "nullable": true
-          },
-          "size": {
-            "type": "string",
-            "pattern": "^\\d+$",
-            "description": "Decimal byte count string; never a JSON number.",
-            "nullable": true
-          },
-          "width": {
-            "type": "number",
-            "nullable": true
-          },
-          "height": {
-            "type": "number",
-            "nullable": true
-          },
-          "duration": {
-            "type": "number",
-            "nullable": true
-          },
-          "previewUrl": {
-            "type": "string",
-            "format": "uri",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "mimeType",
-          "size",
-          "width",
-          "height",
-          "duration",
-          "previewUrl"
-        ],
-        "additionalProperties": false,
-        "description": "Preview-only asset projection used by internal media file reference lookup and template configuration. FilePath ID, or null for unresolved/legacy media. No download properties."
       },
       "LibraryAsset": {
         "type": "object",
@@ -9402,22 +9733,6 @@
         ],
         "additionalProperties": false
       },
-      "TemplateDefinition": {
-        "type": "object",
-        "properties": {
-          "groups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VersionGroup"
-            }
-          }
-        },
-        "required": [
-          "groups"
-        ],
-        "additionalProperties": false,
-        "description": "Immutable version pinned by the product, including after the live template is edited or soft-deleted. Does not require templates:read."
-      },
       "NullableTemplateDefinition": {
         "type": "object",
         "properties": {
@@ -9490,6 +9805,19 @@
             "items": {
               "$ref": "#/components/schemas/VersionGroup"
             }
+          },
+          "productKinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "single",
+                "bundle"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 2,
+            "description": "Applicable product types (single and/or bundle)."
           }
         },
         "required": [
@@ -9503,7 +9831,8 @@
           "updatedAt",
           "boundBrandIds",
           "boundCategoryIds",
-          "groups"
+          "groups",
+          "productKinds"
         ],
         "additionalProperties": false
       },
@@ -9665,6 +9994,42 @@
             "items": {
               "$ref": "#/components/schemas/PublicAsset"
             }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "single",
+              "bundle"
+            ],
+            "readOnly": true
+          },
+          "skuGenerated": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "True only while a system-generated bundle SKU remains unchanged."
+          },
+          "bundleItemCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30,
+            "readOnly": true,
+            "description": "Distinct currently visible component products; zero for a single product."
+          },
+          "bundleQuantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2970,
+            "readOnly": true,
+            "description": "Sum of quantities of currently visible components; zero for a single product."
+          },
+          "bundleItems": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/BundleComponent"
+            },
+            "readOnly": true,
+            "description": "Ordered visible bundle composition, including in sync results. Empty for single products. Component metadata is live and does not change the bundle updatedAt; synchronize component products separately."
           }
         },
         "required": [
@@ -9685,7 +10050,12 @@
           "templateFields",
           "cover",
           "images",
-          "relatedAssets"
+          "relatedAssets",
+          "kind",
+          "skuGenerated",
+          "bundleItemCount",
+          "bundleQuantity",
+          "bundleItems"
         ],
         "additionalProperties": false,
         "description": "List and sync item. templateDefinition is deliberately absent. SKU is named spu on the wire. view_only/usable keys see published products only."
@@ -9851,6 +10221,50 @@
           },
           "templateDefinition": {
             "$ref": "#/components/schemas/NullableTemplateDefinition"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "single",
+              "bundle"
+            ],
+            "readOnly": true
+          },
+          "skuGenerated": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "True only while a system-generated bundle SKU remains unchanged."
+          },
+          "bundleItemCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30,
+            "readOnly": true,
+            "description": "Distinct currently visible component products; zero for a single product."
+          },
+          "bundleQuantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2970,
+            "readOnly": true,
+            "description": "Sum of quantities of currently visible components; zero for a single product."
+          },
+          "bundleItems": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/BundleComponent"
+            },
+            "readOnly": true,
+            "description": "Ordered visible bundle composition, including in sync results. Empty for single products. Component metadata is live and does not change the bundle updatedAt; synchronize component products separately."
+          },
+          "includedInBundles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContainingBundle"
+            },
+            "readOnly": true,
+            "description": "Visible reverse bundle memberships for a single product; empty for a bundle."
           }
         },
         "required": [
@@ -9872,7 +10286,13 @@
           "cover",
           "images",
           "relatedAssets",
-          "templateDefinition"
+          "templateDefinition",
+          "kind",
+          "skuGenerated",
+          "bundleItemCount",
+          "bundleQuantity",
+          "bundleItems",
+          "includedInBundles"
         ],
         "additionalProperties": false
       },
@@ -9927,142 +10347,6 @@
         "additionalProperties": false,
         "description": "not_visible combines missing, deleted, foreign-library and role-hidden IDs without revealing existence."
       },
-      "BrandCreate": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128,
-            "description": "Trimmed before validation."
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 512
-          },
-          "logoUrl": {
-            "type": "string",
-            "maxLength": 512,
-            "description": "Empty string clears. Only HTTP(S), no credentials, allowlisted MuseDAM CDN or configured storage host; query and fragment removed before storage. No upload; not echoed in reads."
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "additionalProperties": false
-      },
-      "BrandPatch": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128,
-            "description": "Trimmed before validation."
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 512
-          },
-          "logoUrl": {
-            "type": "string",
-            "maxLength": 512,
-            "description": "Empty string clears. Only HTTP(S), no credentials, allowlisted MuseDAM CDN or configured storage host; query and fragment removed before storage. No upload; not echoed in reads."
-          }
-        },
-        "additionalProperties": false,
-        "minProperties": 1
-      },
-      "CategoryCreate": {
-        "type": "object",
-        "properties": {
-          "brandId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64,
-            "pattern": "^(?=.*\\S)[^/]+$",
-            "description": "Exact value, not trimmed. Must contain non-whitespace and no slash; unique among live siblings."
-          },
-          "parentId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "sortOrder": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 5000,
-            "description": "Sibling insertion index, no greater than destination sibling count. Omitted: append on create/move, preserve for same parent."
-          },
-          "description": {
-            "type": "string"
-          },
-          "iconEmoji": {
-            "type": "string",
-            "maxLength": 16
-          },
-          "iconAssetId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647,
-            "description": "Existing same-library CategoryIconAsset ID, not FilePath ID."
-          },
-          "isEnabled": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "brandId",
-          "name"
-        ],
-        "additionalProperties": false
-      },
-      "CategoryPatch": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64,
-            "pattern": "^(?=.*\\S)[^/]+$",
-            "description": "Exact value, not trimmed. Must contain non-whitespace and no slash; unique among live siblings."
-          },
-          "parentId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "sortOrder": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 5000,
-            "description": "Sibling insertion index, no greater than destination sibling count. Omitted: append on create/move, preserve for same parent."
-          },
-          "description": {
-            "type": "string"
-          },
-          "iconEmoji": {
-            "type": "string",
-            "maxLength": 16
-          },
-          "iconAssetId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647,
-            "description": "Existing same-library CategoryIconAsset ID, not FilePath ID."
-          },
-          "isEnabled": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false,
-        "minProperties": 1
-      },
       "TemplateFieldInput": {
         "type": "object",
         "properties": {
@@ -10074,7 +10358,7 @@
           "key": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 100,
             "description": "Required for new fields; valid identifier. Immutable for existing fields."
           },
           "name": {
@@ -10166,363 +10450,6 @@
         "additionalProperties": false,
         "description": "Name is trimmed. Existing ID must belong to this template. Existing groups retain their stored order; new groups append in supplied order. No isDefault or sortOrder input."
       },
-      "TemplateCreate": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 30
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 50
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TemplateGroupInput"
-            },
-            "minItems": 1,
-            "maxItems": 200
-          },
-          "boundBrandIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            },
-            "maxItems": 10000
-          },
-          "boundCategoryIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            },
-            "maxItems": 10000
-          },
-          "isLibraryDefault": {
-            "type": "boolean"
-          },
-          "syncStrategy": {
-            "type": "string",
-            "enum": [
-              "newOnly"
-            ],
-            "default": "newOnly"
-          }
-        },
-        "required": [
-          "name",
-          "groups"
-        ],
-        "additionalProperties": false,
-        "description": "Trim name/description. At most 200 fields across all groups. Bindings must be same-library, replace the provided binding set, and may move a binding from another template. When selected brands are nonempty, selected categories must belong to those brands. Only newOnly is supported; never bulk-repin existing products."
-      },
-      "TemplatePatch": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 30
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 50
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TemplateGroupInput"
-            },
-            "minItems": 1,
-            "maxItems": 200
-          },
-          "boundBrandIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            },
-            "maxItems": 10000
-          },
-          "boundCategoryIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            },
-            "maxItems": 10000
-          },
-          "isLibraryDefault": {
-            "type": "boolean"
-          },
-          "syncStrategy": {
-            "type": "string",
-            "enum": [
-              "newOnly"
-            ],
-            "default": "newOnly"
-          }
-        },
-        "additionalProperties": false,
-        "minProperties": 1,
-        "description": "Omitted groups are preserved; supplied groups replace the entire live set. Preserve stable group/field IDs. Omitted groups/fields are deleted, subject to protected default/system fields. Every successful write creates a new immutable version, including metadata-only updates."
-      },
-      "TemplateDelete": {
-        "type": "object",
-        "properties": {
-          "replacementForLibraryDefault": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          }
-        },
-        "additionalProperties": false,
-        "description": "Optional body. If deleting the current library default, replacementForLibraryDefault must be a different live same-library template ID. Historical versions remain available to pinned products."
-      },
-      "ProductCreate": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "description": "Trimmed; optional/empty for draft."
-          },
-          "spu": {
-            "type": "string",
-            "maxLength": 64,
-            "description": "Trimmed; blank clears. Unique within the library, including soft-deleted products."
-          },
-          "description": {
-            "type": "string",
-            "description": "Empty string clears to null."
-          },
-          "brandId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "categoryId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "ownerUserId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "templateId": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "templateFields": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "array",
-                  "items": {}
-                },
-                {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              ]
-            },
-            "description": "Map keyed by stable custom field ID from the resolved template version. Unknown/system IDs rejected. Types/options validated even for drafts. image/file values accept explicit DAM references or legacy FilePath IDs. Richtext documents may contain internal nulls. Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
-          },
-          "coverAssetId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647,
-            "description": "Internal FilePath ID returned by listAssets/getAsset in the current product library. Not a ProductLibrary ID, DAM library/folder ID, or DAM asset ID. This field does not accept a damAssetId reference object."
-          },
-          "imageAssetIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            },
-            "maxItems": 100,
-            "description": "Internal FilePath IDs returned by listAssets/getAsset in the current product library. Not DAM asset IDs or ProductLibrary IDs. DAM reference objects are not accepted in this field."
-          },
-          "relatedAssetIds": {
-            "type": "array",
-            "items": {
-              "oneOf": [
-                {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 2147483647
-                },
-                {
-                  "$ref": "#/components/schemas/DamAssetReference"
-                }
-              ]
-            },
-            "maxItems": 100,
-            "description": "Accepts internal FilePath IDs or explicit {\"damAssetId\":435627} references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied."
-          }
-        },
-        "additionalProperties": false,
-        "description": "Always creates draft. Explicit templateId must be a live same-library template and takes precedence. When templateId is omitted and a categoryId is supplied, resolution follows category or ancestor binding, then that category's brand binding, then library default. When categoryId is omitted, only the library default is considered, even if brandId is supplied. If no template resolves, the product has no template. Category must match resulting brand; owner must be a same-team member and defaults to null, not key creator. At most 100 total references across cover/images/related/custom media. Image slots require images; custom media must satisfy pinned count/size/type limits."
-      },
-      "ProductPatch": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "description": "Trimmed; optional/empty for draft."
-          },
-          "spu": {
-            "type": "string",
-            "maxLength": 64,
-            "description": "Trimmed; blank clears. Unique within the library, including soft-deleted products."
-          },
-          "description": {
-            "type": "string",
-            "description": "Empty string clears to null."
-          },
-          "brandId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "categoryId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "ownerUserId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "templateFields": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "array",
-                  "items": {}
-                },
-                {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              ]
-            },
-            "description": "Shallow merge by stable custom field ID; omitted values remain unchanged. Unknown/system IDs rejected. Types/options validated even for drafts. image/file values accept explicit DAM references or legacy FilePath IDs. Richtext documents may contain internal nulls. PATCH validates against the pinned version, even if its live template was deleted. Custom image/file fields accept arrays of {\"damAssetId\":435627} or legacy numeric FilePath IDs. DAM assets are authorized as the caller and checked against pinned media limits; URLs and arbitrary snapshots are rejected."
-          },
-          "coverAssetId": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647,
-            "description": "Internal FilePath ID returned by listAssets/getAsset in the current product library. Not a ProductLibrary ID, DAM library/folder ID, or DAM asset ID. This field does not accept a damAssetId reference object."
-          },
-          "imageAssetIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            },
-            "maxItems": 100,
-            "description": "Internal FilePath IDs returned by listAssets/getAsset in the current product library. Not DAM asset IDs or ProductLibrary IDs. DAM reference objects are not accepted in this field."
-          },
-          "relatedAssetIds": {
-            "type": "array",
-            "items": {
-              "oneOf": [
-                {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 2147483647
-                },
-                {
-                  "$ref": "#/components/schemas/DamAssetReference"
-                }
-              ]
-            },
-            "maxItems": 100,
-            "description": "Accepts internal FilePath IDs or explicit {\"damAssetId\":435627} references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied."
-          }
-        },
-        "additionalProperties": false,
-        "minProperties": 1,
-        "description": "Omitted fields remain unchanged; empty strings and [] retain their existing clear behavior. templateFields merges; media arrays replace their slot. If imageAssetIds is provided without coverAssetId, first image becomes cover. Published products require products:publish and remain published, with full resulting-state validation. templateId, templateVersionId and status are rejected."
-      },
-      "ProductStatus": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "draft",
-              "published"
-            ]
-          }
-        },
-        "required": [
-          "status"
-        ],
-        "additionalProperties": false,
-        "description": "Both products:update and products:publish required for either transition, including same-status requests. Publish validates all required pinned fields and current media; failure is atomic. publishedAt is set on first publication, retained on repeated publication and cleared on draft."
-      },
-      "VisibilityInput": {
-        "type": "object",
-        "properties": {
-          "ids": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            },
-            "maxItems": 100
-          }
-        },
-        "required": [
-          "ids"
-        ],
-        "additionalProperties": false,
-        "description": "0..100 IDs. Output preserves input order and duplicates; [] returns []."
-      },
       "GatewayError": {
         "type": "object",
         "description": "Handled public gateway failure, returned with HTTP 200. Other transport or infrastructure failures can still produce non-200 responses.",
@@ -10603,10 +10530,13 @@
                   "brand_has_dependents",
                   "category_has_products",
                   "default_template_replacement_required",
+                  "template_scope_conflict",
                   "payload_too_large",
                   "validation_failed",
                   "write_conflict",
                   "mutation_response_unavailable",
+                  "product_in_bundle",
+                  "approval_required",
                   "internal_server_error"
                 ],
                 "description": "Stable semantic error code for programmatic error handling."
@@ -10625,6 +10555,13 @@
                   "committed"
                 ],
                 "description": "Present and set to \"committed\" when result.code is \"mutation_response_unavailable\"."
+              },
+              "conflicts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TemplateScopeConflict"
+                },
+                "description": "Present on template_scope_conflict responses. Lists conflicting enabled brand-level fallback templates."
               }
             },
             "required": [
@@ -11724,6 +11661,33 @@
           },
           "canRevoke": {
             "type": "boolean"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "whitelist"
+            ],
+            "description": "Share audience scope. Open API shares are created with public scope; team history may also include internal or whitelist shares created in the web UI."
+          },
+          "specifiedUser": {
+            "type": "boolean",
+            "description": "Whether the share is restricted to specified team members."
+          },
+          "memberSlugs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Authorized member identifiers when scoped to specified members; empty array otherwise."
+          },
+          "memberNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Display names of authorized members when scoped to specified members; empty array otherwise."
           }
         },
         "required": [
@@ -11739,44 +11703,14 @@
           "allowDownload",
           "hasAccessCode",
           "status",
-          "canRevoke"
+          "canRevoke",
+          "scope",
+          "specifiedUser",
+          "memberSlugs",
+          "memberNames"
         ],
         "additionalProperties": false,
         "description": "A team-owned share with an absolute recipient URL and creation-time labels. Access codes and hashes are never returned. Creator key identity and name are attribution snapshots; key lifecycle changes do not revoke the share or cap its lifetime. Recipient content is current published content from the fixed product selection."
-      },
-      "ProductShareCreate": {
-        "type": "object",
-        "properties": {
-          "productIds": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PositiveId"
-            },
-            "minItems": 1,
-            "maxItems": 100
-          },
-          "expiresInDays": {
-            "type": "integer",
-            "enum": [
-              7,
-              30,
-              90
-            ]
-          },
-          "accessCode": {
-            "type": "string",
-            "pattern": "^[0-9]{4}$"
-          },
-          "allowDownload": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "productIds",
-          "expiresInDays",
-          "allowDownload"
-        ],
-        "additionalProperties": false
       },
       "RevokedProductShare": {
         "type": "object",
@@ -12174,7 +12108,7 @@
             "type": "integer",
             "minimum": 1,
             "default": 1,
-            "description": "Ordinary page number. Not allowed when sync=true. Excessive offset causing integer overflow is rejected."
+            "description": "Page number (positive integer, default 1). Excessive offsets causing integer overflow are rejected."
           },
           "pageSize": {
             "type": "integer",
@@ -12319,7 +12253,7 @@
             "type": "integer",
             "minimum": 1,
             "default": 1,
-            "description": "Ordinary page number. Not allowed when sync=true. Excessive offset causing integer overflow is rejected."
+            "description": "Page number (positive integer, default 1). Excessive offsets causing integer overflow are rejected."
           },
           "pageSize": {
             "type": "integer",
@@ -12335,7 +12269,7 @@
           }
         },
         "additionalProperties": false,
-        "title": "List categorys",
+        "title": "List categories",
         "required": [
           "service"
         ]
@@ -12357,7 +12291,7 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 100,
             "pattern": "^(?=.*\\S)[^/]+$",
             "description": "Exact value, not trimmed. Must contain non-whitespace and no slash; unique among live siblings."
           },
@@ -12432,7 +12366,7 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 100,
             "pattern": "^(?=.*\\S)[^/]+$",
             "description": "Exact value, not trimmed. Must contain non-whitespace and no slash; unique among live siblings."
           },
@@ -12514,7 +12448,7 @@
             "type": "integer",
             "minimum": 1,
             "default": 1,
-            "description": "Ordinary page number. Not allowed when sync=true. Excessive offset causing integer overflow is rejected."
+            "description": "Page number (positive integer, default 1). Excessive offsets causing integer overflow are rejected."
           },
           "pageSize": {
             "type": "integer",
@@ -12585,6 +12519,28 @@
               "newOnly"
             ],
             "default": "newOnly"
+          },
+          "productKinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "single",
+                "bundle"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 2,
+            "description": "Applicable product types. New templates default to single; omitted updates preserve the existing scope. Brand/category bindings are independent per product type."
+          },
+          "conflictPolicy": {
+            "type": "string",
+            "enum": [
+              "reject",
+              "reassign"
+            ],
+            "default": "reject",
+            "description": "How to handle a brand-level fallback conflict with another enabled template on the same (brandId, productKind). Defaults to reject (returns 409 template_scope_conflict); pass reassign to transfer the conflicting brand-fallback binding atomically."
           }
         },
         "required": [
@@ -12593,7 +12549,7 @@
           "groups"
         ],
         "additionalProperties": false,
-        "description": "Trim name/description. At most 200 fields across all groups. Bindings must be same-library, replace the provided binding set, and may move a binding from another template. When selected brands are nonempty, selected categories must belong to those brands. Only newOnly is supported; never bulk-repin existing products.",
+        "description": "Trims name/description. Up to 200 fields total across all groups. Multiple templates may share the same brand or category without stealing bindings; enabled brand-level fallback conflicts (brand with no bound categories under it) on the same (brandId, productKind) are governed by conflictPolicy (reject by default returning 409 template_scope_conflict, or reassign). When selected brands are non-empty, selected categories must belong to those brands. Only newOnly is supported; never bulk-repins existing products.",
         "title": "Create template"
       },
       "GetTemplateRequest": {
@@ -12681,11 +12637,33 @@
             "minLength": 1,
             "maxLength": 128,
             "description": "Opaque template ID; do not assume UUID syntax."
+          },
+          "productKinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "single",
+                "bundle"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 2,
+            "description": "Applicable product types. New templates default to single; omitted updates preserve the existing scope. Brand/category bindings are independent per product type."
+          },
+          "conflictPolicy": {
+            "type": "string",
+            "enum": [
+              "reject",
+              "reassign"
+            ],
+            "default": "reject",
+            "description": "How to handle a brand-level fallback conflict with another enabled template on the same (brandId, productKind). Defaults to reject (returns 409 template_scope_conflict); pass reassign to transfer the conflicting brand-fallback binding atomically."
           }
         },
         "additionalProperties": false,
         "minProperties": 3,
-        "description": "Omitted groups are preserved; supplied groups replace the entire live set. Preserve stable group/field IDs. Omitted groups/fields are deleted, subject to protected default/system fields. Every successful write creates a new immutable version, including metadata-only updates.",
+        "description": "Omitted groups are preserved; supplied groups replace the entire live set. Preserve stable group/field IDs. Omitted groups/fields are deleted, subject to protected default/system fields. Multiple templates may share brands/categories; enabled brand-level fallback conflicts are controlled by conflictPolicy (reject by default, or reassign). Every successful write creates a new immutable version, including metadata-only updates.",
         "title": "Update template",
         "required": [
           "service",
@@ -12785,6 +12763,14 @@
             "minLength": 1,
             "maxLength": 8192,
             "description": "Opaque continuation token, only with sync=true. Binds key, role, library, bounds, filters and page size. On continuation omit other parameters or repeat equivalent values. Supply each body property only once."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "single",
+              "bundle"
+            ],
+            "description": "Filter single products or bundles. Applies to ordinary pagination and sync=true; fixed for the entire sync cursor cycle."
           }
         },
         "additionalProperties": false,
@@ -12809,8 +12795,8 @@
           },
           "spu": {
             "type": "string",
-            "maxLength": 64,
-            "description": "Trimmed; blank clears. Unique within the library, including soft-deleted products."
+            "maxLength": 100,
+            "description": "Trimmed; empty string clears to null for single products. Unique among active (non-deleted) products in this library; soft-deleted SKUs can be reused. For bundles, omitting spu auto-generates a SET- code (skuGenerated: true); passing an empty string for a bundle is rejected."
           },
           "description": {
             "type": "string",
@@ -12892,11 +12878,28 @@
               ]
             },
             "maxItems": 100,
-            "description": "Accepts internal FilePath IDs or explicit {\"damAssetId\":435627} references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied."
+            "description": "Default Related assets field. Accepts numeric internal FilePath IDs or explicit {\"damAssetId\":435627} objects. Numeric entries do not represent DAM asset IDs; echoing an existing numeric FilePath ID linked to an external DAM asset preserves its DAM metadata (explicit {\"damAssetId\"} takes precedence on overlap). DAM access is validated using caller credentials; any inaccessible asset rejects the write. Supplying an array replaces all associations; omit to preserve, pass [] to clear. Does not upload or copy files."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "single",
+              "bundle"
+            ],
+            "description": "Product type. Defaults to single on creation. Once saved, its type cannot change."
+          },
+          "bundleItems": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/BundleItemInput"
+            },
+            "description": "Full bundle composition. Distinct same-brand single product IDs only, 1 to 30 kinds, quantities 1 to 99, at least 2 units total. Omit on PATCH to preserve; empty is invalid."
           }
         },
         "additionalProperties": false,
-        "description": "Always creates draft. Explicit templateId must be a live same-library template and takes precedence. When templateId is omitted and a categoryId is supplied, resolution follows category or ancestor binding, then that category's brand binding, then library default. When categoryId is omitted, only the library default is considered, even if brandId is supplied. If no template resolves, the product has no template. Category must match resulting brand; owner must be a same-team member and defaults to null, not key creator. At most 100 total references across cover/images/related/custom media. Image slots require images; custom media must satisfy pinned count/size/type limits.",
+        "description": "Always creates a draft product (single by default, or bundle when kind is \"bundle\"). For bundles, name, brandId, categoryId and bundleItems (1..30 distinct same-brand live singles, quantity 1..99, total quantity >= 2) are required; omitting spu generates a SET- code with skuGenerated: true. Explicit templateId must be a live enabled template matching kind and takes precedence. Otherwise, when categoryId is supplied, resolution follows category/ancestor binding, brand binding, then library default for that kind; without categoryId only the library default is considered. At most 100 total media references across cover, images, relatedAssets and custom media fields.",
         "title": "Create a draft product",
         "required": [
           "service"
@@ -12941,8 +12944,8 @@
           },
           "spu": {
             "type": "string",
-            "maxLength": 64,
-            "description": "Trimmed; blank clears. Unique within the library, including soft-deleted products."
+            "maxLength": 100,
+            "description": "Trimmed; empty string clears to null for single products. Unique among active (non-deleted) products in this library; soft-deleted SKUs can be reused."
           },
           "description": {
             "type": "string",
@@ -13019,18 +13022,35 @@
               ]
             },
             "maxItems": 100,
-            "description": "Accepts internal FilePath IDs or explicit {\"damAssetId\":435627} references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied."
+            "description": "Default Related assets field. Accepts numeric internal FilePath IDs or explicit {\"damAssetId\":435627} objects. Numeric entries do not represent DAM asset IDs; echoing an existing numeric FilePath ID linked to an external DAM asset preserves its DAM metadata (explicit {\"damAssetId\"} takes precedence on overlap). DAM access is validated using caller credentials; any inaccessible asset rejects the write. Supplying an array replaces all associations; omit to preserve, pass [] to clear. Does not upload or copy files."
           },
           "id": {
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647,
             "description": "Positive signed 32-bit resource ID."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "single",
+              "bundle"
+            ],
+            "description": "Product type. If a value different from the product's stored kind is passed, the stored kind and bundleItems are preserved while other supplied fields are updated."
+          },
+          "bundleItems": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/BundleItemInput"
+            },
+            "description": "Full bundle composition. Distinct same-brand single product IDs only, 1 to 30 kinds, quantities 1 to 99, at least 2 units total. Omit on PATCH to preserve; empty is invalid."
           }
         },
         "additionalProperties": false,
         "minProperties": 3,
-        "description": "Omitted fields remain unchanged; empty strings and [] retain their existing clear behavior. templateFields merges; media arrays replace their slot. If imageAssetIds is provided without coverAssetId, first image becomes cover. Published products require products:publish and remain published, with full resulting-state validation. templateId, templateVersionId and status are rejected.",
+        "description": "Omitted fields remain unchanged; fields supporting clearing accept \"\" or []. templateFields shallow-merges by pinned custom field ID; media arrays replace their slots. Passing a mismatched kind preserves stored kind and bundleItems while updating other fields. Bundle brandId is immutable; a single product inside an active bundle cannot change brandId. Published product updates require publish permission, pass full publication validation, and return 409 approval_required if change approval is enabled or an approval is pending (draft updates skip changeApprovalRequired). Non-manage keys receive 403 forbidden when modifying fields in restricted template edit groups (editPermissions), bundle composition, or asset groups. templateId, templateVersionId and status are rejected (use setProductStatus to change status).",
         "title": "Partially update a product",
         "required": [
           "service",
@@ -13132,7 +13152,7 @@
             "type": "integer",
             "minimum": 1,
             "default": 1,
-            "description": "Ordinary page number. Not allowed when sync=true. Excessive offset causing integer overflow is rejected."
+            "description": "Page number (positive integer, default 1). Excessive offsets causing integer overflow are rejected."
           },
           "pageSize": {
             "type": "integer",
@@ -13199,7 +13219,7 @@
             "type": "integer",
             "minimum": 1,
             "default": 1,
-            "description": "Ordinary page number. Not allowed when sync=true. Excessive offset causing integer overflow is rejected."
+            "description": "Page number (positive integer, default 1). Excessive offsets causing integer overflow are rejected."
           },
           "pageSize": {
             "type": "integer",
@@ -13300,7 +13320,7 @@
             "type": "integer",
             "minimum": 1,
             "default": 1,
-            "description": "Ordinary page number. Not allowed when sync=true. Excessive offset causing integer overflow is rejected."
+            "description": "Page number (positive integer, default 1). Excessive offsets causing integer overflow are rejected."
           },
           "pageSize": {
             "type": "integer",
@@ -13491,22 +13511,137 @@
           }
         }
       },
-      "CustomMediaInput": {
-        "type": "array",
-        "maxItems": 100,
-        "items": {
-          "oneOf": [
-            {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            },
-            {
-              "$ref": "#/components/schemas/DamAssetReference"
-            }
-          ]
+      "BundleComponent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "quantity",
+          "name",
+          "spu",
+          "status"
+        ],
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "name": {
+            "type": "string"
+          },
+          "spu": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
+          }
         },
-        "description": "Custom image/file input. Explicit DAM references or legacy internal file IDs; [] clears."
+        "description": "Live component summary. Deleted, foreign-library and reader-invisible draft components are omitted. Full parameters and media remain on the single product."
+      },
+      "BundleItemInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "quantity"
+        ],
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "An existing, non-deleted single product ID in the same product library and brand."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          }
+        }
+      },
+      "ContainingBundle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "quantity",
+          "name",
+          "spu",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "name": {
+            "type": "string"
+          },
+          "spu": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
+          }
+        },
+        "description": "A currently visible, non-deleted bundle containing this single product. quantity is the number of units of this single product in that bundle."
+      },
+      "TemplateScopeConflict": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "templateId",
+          "templateName",
+          "brandId",
+          "brandName",
+          "productKind"
+        ],
+        "properties": {
+          "templateId": {
+            "type": "string"
+          },
+          "templateName": {
+            "type": "string"
+          },
+          "brandId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "brandName": {
+            "type": "string"
+          },
+          "productKind": {
+            "type": "string",
+            "enum": [
+              "single",
+              "bundle"
+            ]
+          }
+        },
+        "description": "Describes an existing enabled brand-level fallback template conflicting on a (brandId, productKind) pair."
       }
     },
     "responses": {
@@ -13562,7 +13697,7 @@
         }
       },
       "Error403_forbidden": {
-        "description": "forbidden: The current key role/grants do not authorize the action; published mutations may need products:publish.",
+        "description": "Insufficient collaborator role or missing permission, including restricted template group editPermissions (non-manage keys) or inaccessible DAM assets.",
         "headers": {
           "Cache-Control": {
             "$ref": "#/components/headers/Cache-Control"
@@ -13895,7 +14030,7 @@
         }
       },
       "Error409_sku_in_use": {
-        "description": "sku_in_use: The resulting nonempty product spu conflicts with a product in this library, including soft-deleted products; mutation_response_unavailable: Mutation committed but representation is unavailable; result.code is \"mutation_response_unavailable\" and result.mutationOutcome is \"committed\". Do not repeat the mutation.",
+        "description": "Product spu is already used by another active (non-deleted) product in this product library. Soft-deleted SKUs can be reused.",
         "headers": {
           "Cache-Control": {
             "$ref": "#/components/headers/Cache-Control"
@@ -14018,6 +14153,114 @@
             }
           }
         }
+      },
+      "Error409_template_scope_conflict": {
+        "description": "An enabled brand-level fallback conflict exists on one or more (brandId, productKind) pairs when conflictPolicy is reject.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/Cache-Control"
+          },
+          "X-Request-Id": {
+            "$ref": "#/components/headers/X-Request-Id"
+          },
+          "X-Trace-Id": {
+            "$ref": "#/components/headers/X-Trace-Id"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "0",
+              "message": "Brand-level fallback template conflict",
+              "result": {
+                "success": false,
+                "data": null,
+                "code": "template_scope_conflict",
+                "message": "Brand-level fallback template conflict",
+                "requestId": "11111111-1111-4111-8111-111111111111",
+                "conflicts": [
+                  {
+                    "templateId": "template_existing",
+                    "templateName": "Brand Default Template",
+                    "brandId": 10,
+                    "brandName": "Example brand",
+                    "productKind": "single"
+                  }
+                ]
+              },
+              "traceId": "product-api-example-001"
+            }
+          }
+        }
+      },
+      "Error409_product_in_bundle": {
+        "description": "The single product is referenced by one or more non-deleted bundles and cannot be deleted.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/Cache-Control"
+          },
+          "X-Request-Id": {
+            "$ref": "#/components/headers/X-Request-Id"
+          },
+          "X-Trace-Id": {
+            "$ref": "#/components/headers/X-Trace-Id"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "0",
+              "message": "Product is referenced by active bundles",
+              "result": {
+                "success": false,
+                "data": null,
+                "code": "product_in_bundle",
+                "message": "Product is referenced by active bundles",
+                "requestId": "11111111-1111-4111-8111-111111111111"
+              },
+              "traceId": "product-api-example-001"
+            }
+          }
+        }
+      },
+      "Error409_approval_required": {
+        "description": "The product has a pending approval or requires publication/change approval before this operation can proceed.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/Cache-Control"
+          },
+          "X-Request-Id": {
+            "$ref": "#/components/headers/X-Request-Id"
+          },
+          "X-Trace-Id": {
+            "$ref": "#/components/headers/X-Trace-Id"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "0",
+              "message": "Approval is required for this product operation",
+              "result": {
+                "success": false,
+                "data": null,
+                "code": "approval_required",
+                "message": "Approval is required for this product operation",
+                "requestId": "11111111-1111-4111-8111-111111111111"
+              },
+              "traceId": "product-api-example-001"
+            }
+          }
+        }
       }
     }
   },
@@ -14036,7 +14279,7 @@
     },
     "forbidden": {
       "status": 403,
-      "description": "The current key role/grants do not authorize the action; published mutations may need products:publish."
+      "description": "No collaborator matches userId in that organization, or its current role/grants do not authorize the action; published mutations may need products:publish."
     },
     "not_found": {
       "status": 404,
@@ -14044,7 +14287,7 @@
     },
     "sku_in_use": {
       "status": 409,
-      "description": "The resulting nonempty product spu conflicts with a product in this library, including soft-deleted products."
+      "description": "The resulting nonempty product spu conflicts with an active product in this library."
     },
     "code_in_use": {
       "status": 409,
@@ -14085,6 +14328,18 @@
     "mutation_response_unavailable": {
       "status": 409,
       "description": "The mutation committed but its authorized representation is unavailable. Use result.code 'mutation_response_unavailable' (result.mutationOutcome: 'committed'). Do not repeat the mutation."
+    },
+    "template_scope_conflict": {
+      "status": 409,
+      "description": "An enabled brand-level fallback template (brand binding with no categories under that brand) conflicts with another enabled fallback template on the same (brandId, productKind). Inspect conflicts or pass conflictPolicy: reassign to transfer the conflicting brand-fallback binding."
+    },
+    "approval_required": {
+      "status": 409,
+      "description": "Publication, changes to a published product, or edits during an active approval must use the existing product approval flow."
+    },
+    "product_in_bundle": {
+      "status": 409,
+      "description": "The single product is referenced by a non-deleted bundle. Remove it from the bundle composition or delete that bundle before deleting the single product."
     }
   },
   "x-limits": {
