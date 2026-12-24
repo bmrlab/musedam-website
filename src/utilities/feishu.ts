@@ -387,7 +387,9 @@ async function getCrmFields(request: AxiosInstance) {
   const pendingStatus = ['待处理留资', '新留资'].find((name) =>
     statusOptions?.some((option) => option.name === name),
   )
-  return { companyEmailField, pendingStatus }
+  const recentLeadTimeField = ['最近留资时间', '留资时间'].find((name) => fields.has(name))
+  if (!recentLeadTimeField) throw new Error('Feishu CRM lead time field is not configured')
+  return { companyEmailField, pendingStatus, recentLeadTimeField, hasLeadTime: fields.has('留资时间') }
 }
 
 async function saveCustomer(
@@ -396,7 +398,7 @@ async function saveCustomer(
   submissionId: string,
   now: number,
 ): Promise<string> {
-  const { companyEmailField, pendingStatus } = await getCrmFields(request)
+  const { companyEmailField, pendingStatus, recentLeadTimeField, hasLeadTime } = await getCrmFields(request)
   const lookupFields = ['手机号', companyEmailField, '预约邮箱', '公司全称', '预约提交ID']
   const phone = normalizePhone(formData.phone)
   const emails = contactEmails(formData.email ?? '', formData.companyEmail ?? '')
@@ -437,7 +439,7 @@ async function saveCustomer(
   if (matches.length === 1 && !matches[0].conflict) {
     const { record } = matches[0]
     const fields = {
-      最近留资时间: now,
+      [recentLeadTimeField]: now,
       预约提交ID: [readText(record, '预约提交ID'), submissionId].filter(Boolean).join('\n'),
     }
     const { data } = await request.put<FeishuResponse<unknown>>(`/${record.record_id}`, { fields })
@@ -451,8 +453,8 @@ async function saveCustomer(
   const fields = {
     ...toCrmFields(formData, companyEmailField),
     预约提交ID: submissionId,
-    留资时间: now,
-    最近留资时间: now,
+    [recentLeadTimeField]: now,
+    ...(hasLeadTime && recentLeadTimeField !== '留资时间' ? { 留资时间: now } : {}),
     首联状态: '待联系',
     ...(matches.length ? { 预约匹配核对: '待核对' } : { 状态: pendingStatus }),
   }
