@@ -362,6 +362,35 @@ async function getOrCreateSubmission(
   return requireFeishuSuccess(data).record
 }
 
+async function getPendingLeadStatus(request: AxiosInstance) {
+  type StatusFieldPage = {
+    items?: { field_name: string; property?: { options?: { name: string }[] } }[]
+    has_more?: boolean
+    page_token?: string
+  }
+  let pageToken: string | undefined
+  do {
+    const { data } = await request.get<FeishuResponse<StatusFieldPage>>('../fields', {
+      params: { page_size: 100, page_token: pageToken },
+    })
+    const page = requireFeishuSuccess(data)
+    const status = page.items?.find((field) => field.field_name === '状态')
+    if (status) {
+      // Read the live option during a rolling release so an in-place Feishu rename
+      // preserves the existing records and works with both deployed website regions.
+      const options = status.property?.options?.map((option) => option.name)
+      const pending = ['待处理留资', '新留资'].find((name) => options?.includes(name))
+      if (pending) return pending
+      break
+    }
+    if (page.has_more && (!page.page_token || page.page_token === pageToken)) {
+      throw new Error('Feishu field pagination did not advance')
+    }
+    pageToken = page.has_more ? page.page_token : undefined
+  } while (pageToken)
+  throw new Error('Feishu CRM pending lead status is not configured')
+}
+
 async function saveCustomer(
   request: AxiosInstance,
   formData: FormData,
@@ -421,7 +450,7 @@ async function saveCustomer(
     留资时间: now,
     最近留资时间: now,
     首联状态: '待联系',
-    ...(matches.length ? { 预约匹配核对: '待核对' } : { 状态: '新留资' }),
+    ...(matches.length ? { 预约匹配核对: '待核对' } : { 状态: await getPendingLeadStatus(request) }),
   }
   const { data } = await request.post<FeishuResponse<{ record: CrmRecord }>>('', { fields }, {
     params: { client_token: submissionId },
