@@ -196,7 +196,7 @@ const _getFeishuAuth = () => {
 
 type CrmFields = Record<string, string | number | undefined>
 
-function toCrmFields(data: FormData): CrmFields {
+function toCrmFields(data: FormData, companyEmailField: string): CrmFields {
   const result: CrmFields = {}
   const isOverseas = env.DEPLOY_REGION?.toLowerCase() === 'global'
   result['留资市场'] = isOverseas ? '海外' : '国内'
@@ -206,7 +206,7 @@ function toCrmFields(data: FormData): CrmFields {
   result['公司全称'] = data.company?.trim()
   result['职位'] = data.position?.trim()
   result['微信号'] = data.wechat?.trim()
-  result['企业邮箱'] = normalizeEmail(data.companyEmail)
+  result[companyEmailField] = normalizeEmail(data.companyEmail)
   result['留资入口'] = data.entrance?.trim()
 
   result['预约团队规模'] = match(data.teamSize)
@@ -283,8 +283,6 @@ function readText(record: CrmRecord, field: string): string {
   return ''
 }
 
-const lookupFields = ['手机号', '企业邮箱', '预约邮箱', '公司全称', '预约提交ID']
-
 export async function saveFormToFeishu(formData: FormData, submissionId: string) {
   const baseToken = env.FEISHU_MUSE_CRM_BASE_TOKEN
   const tableId = env.FEISHU_MUSE_CRM_TABLE_ID
@@ -311,7 +309,10 @@ export async function saveFormToFeishu(formData: FormData, submissionId: string)
   const submissions = records(submissionsTableId)
   const receipt = await getOrCreateSubmission(submissions, formData, submissionId, now)
   const linkedCustomer = receipt.fields['客户记录']
-  if (Array.isArray(linkedCustomer) ? linkedCustomer.length > 0 : Boolean(linkedCustomer)) return
+  const linkedIds = Array.isArray(linkedCustomer)
+    ? linkedCustomer
+    : (linkedCustomer as { link_record_ids?: unknown } | undefined)?.link_record_ids
+  if (Array.isArray(linkedIds) && linkedIds.length > 0) return
   const submittedAt = receipt.fields['预约时间']
   if (typeof submittedAt !== 'number') throw new Error('Feishu submission timestamp is unavailable')
   const customerId = await saveCustomer(records(tableId), formData, submissionId, submittedAt)
@@ -362,33 +363,31 @@ async function getOrCreateSubmission(
   return requireFeishuSuccess(data).record
 }
 
-async function getPendingLeadStatus(request: AxiosInstance) {
-  type StatusFieldPage = {
-    items?: { field_name: string; property?: { options?: { name: string }[] } }[]
-    has_more?: boolean
-    page_token?: string
-  }
+async function getCrmFields(request: AxiosInstance) {
+  type Field = { field_name: string; property?: { options?: { name: string }[] } }
+  type FieldPage = { items?: Field[]; has_more?: boolean; page_token?: string }
+  const fields = new Map<string, Field>()
   let pageToken: string | undefined
   do {
-    const { data } = await request.get<FeishuResponse<StatusFieldPage>>('../fields', {
+    const { data } = await request.get<FeishuResponse<FieldPage>>('../fields', {
       params: { page_size: 100, page_token: pageToken },
     })
     const page = requireFeishuSuccess(data)
-    const status = page.items?.find((field) => field.field_name === '状态')
-    if (status) {
-      // Read the live option during a rolling release so an in-place Feishu rename
-      // preserves the existing records and works with both deployed website regions.
-      const options = status.property?.options?.map((option) => option.name)
-      const pending = ['待处理留资', '新留资'].find((name) => options?.includes(name))
-      if (pending) return pending
-      break
-    }
+    for (const field of page.items ?? []) fields.set(field.field_name, field)
     if (page.has_more && (!page.page_token || page.page_token === pageToken)) {
       throw new Error('Feishu field pagination did not advance')
     }
     pageToken = page.has_more ? page.page_token : undefined
   } while (pageToken)
-  throw new Error('Feishu CRM pending lead status is not configured')
+
+  // Use the live labels during an in-place rename in Feishu.
+  const companyEmailField = ['邮箱', '企业邮箱'].find((name) => fields.has(name))
+  if (!companyEmailField) throw new Error('Feishu CRM company email field is not configured')
+  const statusOptions = fields.get('状态')?.property?.options
+  const pendingStatus = ['待处理留资', '新留资'].find((name) =>
+    statusOptions?.some((option) => option.name === name),
+  )
+  return { companyEmailField, pendingStatus }
 }
 
 async function saveCustomer(
@@ -397,6 +396,8 @@ async function saveCustomer(
   submissionId: string,
   now: number,
 ): Promise<string> {
+  const { companyEmailField, pendingStatus } = await getCrmFields(request)
+  const lookupFields = ['手机号', companyEmailField, '预约邮箱', '公司全称', '预约提交ID']
   const phone = normalizePhone(formData.phone)
   const emails = contactEmails(formData.email ?? '', formData.companyEmail ?? '')
   const company = normalizeCompany(formData.company ?? '')
@@ -414,7 +415,7 @@ async function saveCustomer(
       const ids = readText(record, '预约提交ID').split(/\s+/)
       if (ids.includes(submissionId)) return record.record_id
       const rowPhone = normalizePhone(readText(record, '手机号'))
-      const rowEmails = contactEmails(readText(record, '企业邮箱'), readText(record, '预约邮箱'))
+      const rowEmails = contactEmails(readText(record, companyEmailField), readText(record, '预约邮箱'))
       const sameEmail = rowEmails.some((value) => emails.includes(value))
       const samePhone = Boolean(phone && rowPhone === phone)
       if (!sameEmail && !samePhone) continue
@@ -444,13 +445,16 @@ async function saveCustomer(
     return record.record_id
   }
 
+  if (!matches.length && !pendingStatus) {
+    throw new Error('Feishu CRM pending lead status is not configured')
+  }
   const fields = {
-    ...toCrmFields(formData),
+    ...toCrmFields(formData, companyEmailField),
     预约提交ID: submissionId,
     留资时间: now,
     最近留资时间: now,
     首联状态: '待联系',
-    ...(matches.length ? { 预约匹配核对: '待核对' } : { 状态: await getPendingLeadStatus(request) }),
+    ...(matches.length ? { 预约匹配核对: '待核对' } : { 状态: pendingStatus }),
   }
   const { data } = await request.post<FeishuResponse<{ record: CrmRecord }>>('', { fields }, {
     params: { client_token: submissionId },
