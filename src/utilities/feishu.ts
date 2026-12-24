@@ -364,7 +364,7 @@ async function getOrCreateSubmission(
 }
 
 async function getCrmFields(request: AxiosInstance) {
-  type Field = { field_name: string; property?: { options?: { name: string }[] } }
+  type Field = { field_name: string; property?: { options?: { id?: string; name: string }[] } }
   type FieldPage = { items?: Field[]; has_more?: boolean; page_token?: string }
   const fields = new Map<string, Field>()
   let pageToken: string | undefined
@@ -384,9 +384,11 @@ async function getCrmFields(request: AxiosInstance) {
   const companyEmailField = ['邮箱', '企业邮箱'].find((name) => fields.has(name))
   if (!companyEmailField) throw new Error('Feishu CRM company email field is not configured')
   const statusOptions = fields.get('状态')?.property?.options
-  const pendingStatus = ['待处理留资', '新留资'].find((name) =>
-    statusOptions?.some((option) => option.name === name),
-  )
+  // The production option keeps its ID when business users rename the stage.
+  const pendingStatus = statusOptions?.find(({ id }) => id === 'opt5rmRWxl')?.name ??
+    ['待致电确认', '待处理留资', '新留资'].find((name) =>
+      statusOptions?.some((option) => option.name === name),
+    )
   const recentLeadTimeField = ['最近留资时间', '留资时间'].find((name) => fields.has(name))
   if (!recentLeadTimeField) throw new Error('Feishu CRM lead time field is not configured')
   return { companyEmailField, pendingStatus, recentLeadTimeField, hasLeadTime: fields.has('留资时间') }
