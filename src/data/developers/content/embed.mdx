@@ -224,6 +224,8 @@ https://musedam.cc/outer/embed?code={code}&theme=light
 ```typescript
 {
     initialSelectedAssetIds?: number[];
+    // 记住上次浏览的目录，默认 true
+    rememberLastFolder?: boolean;
     // 是否显示上传文件入口，默认 true；传 false 隐藏。
     showUpload?: boolean;
     // 可选择的素材类型，不传则不限制
@@ -240,6 +242,15 @@ https://musedam.cc/outer/embed?code={code}&theme=light
     };
 }
 ```
+
+**记住上次浏览的目录**
+
+默认开启，无需修改接入代码。即使用户取消选择或页面重建 iframe，下次打开也会回到最后浏览的文件夹。返回「全部素材」会清除目录记录。搜索词、筛选条件和已选素材不会随目录恢复。
+
+- `/outer/embed` 接入时，在 `assets-selector-modal-open` 的 `args` 中传入 `{ rememberLastFolder: false }`，本次打开就不会读取或更新历史目录。
+- 旧版 iframe 直接加载 `/outer` 时，在已有 URL 参数后追加 `&rememberLastFolder=false` 即可关闭。若使用 `/outer/folder/:folderId`，始终优先打开指定目录。
+
+目录 ID 保存在当前浏览器中，按用户、团队和可识别的宿主来源隔离。目录已删除、无访问权限或浏览器限制本地存储时，默认进入「全部素材」。
 
 **飞书文档与公众号文章筛选**
 

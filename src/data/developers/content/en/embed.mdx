@@ -224,6 +224,8 @@ Any other action returns `result.code = "forbidden"` immediately. Use the `*-clo
 ```typescript
 {
     initialSelectedAssetIds?: number[];
+    // Remember the last folder visited. Defaults to true.
+    rememberLastFolder?: boolean;
     // Show the upload entry. Defaults to true; set false to hide it.
     showUpload?: boolean;
     // Selectable asset types. No restriction if omitted.
@@ -240,6 +242,15 @@ Any other action returns `result.code = "forbidden"` immediately. Use the `*-clo
     };
 }
 ```
+
+**Remember the last folder**
+
+The picker remembers the last folder by default, even if the user cancels or the host recreates the iframe. Returning to All assets clears the saved folder. The picker does not restore search terms, filters, or selected assets.
+
+- For `/outer/embed`, pass `{ rememberLastFolder: false }` in the `args` of `assets-selector-modal-open` to skip reading and updating the saved folder for that request.
+- For legacy iframes that load `/outer` directly, append `&rememberLastFolder=false` to the existing query string to disable this behavior. An explicit `/outer/folder/:folderId` always takes precedence.
+
+The browser stores the folder ID separately for each user, team, and identifiable host origin. The picker opens All assets if the folder was deleted, the user lost access, or the browser blocks local storage.
 
 **Filtering Feishu documents and WeChat Official Account articles**
 
