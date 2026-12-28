@@ -1761,6 +1761,21 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api'   --header 'A
 
 响应在 `relatedAssets` 中返回这些引用（DAM 关联含 `damAssetId`，无内部文件记录时 `id` 为 `null`），并在读取时按当前调用方的 DAM 权限刷新元数据和链接；原文件链接需要下载权限。`templateFields` 中的自定义附件字段独立于该关联字段。
 
+只替换一份 PDF 时，使用以下增量请求。两个数组都直接填写 DAM 素材 ID，每个数组最多 100 项。新增后关联总数不能超过 100。请勿使用内部文件 ID。
+
+```json
+{
+  "service": "updateProduct",
+  "id": 396,
+  "addRelatedAssetIds": [453149],
+  "removeRelatedAssetIds": [438911]
+}
+```
+
+可单独新增或移除，也可同时操作。不得与 `relatedAssetIds` 混用，同一 ID 不能同时新增和移除。重复关联、移除不存在的关联或传空数组均不改变对应关系。新增素材不可访问时，整次更新失败。
+
+`getProduct` → `relatedAssets[].status` — 仅当无法读取关联的 DAM 素材时返回 unavailable。保留 damAssetId，不返回素材详情。可能原因包括素材已回收、已删除或无访问权限。 未指定的关联保持不变。请按原先保存的 PDF 素材 ID 替换，勿批量移除不可用的关联。已解除的关联不会随素材恢复而恢复。
+
 </details>
 
 <details id="product-media-fields">
@@ -1772,6 +1787,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api'   --header 'A
 | --- | --- | --- |
 | `id` | 整数或 null | 内部 FilePath ID，不是商品库 ID 或 DAM 素材 ID。DAM 引用可能返回 `id: null`；返回 `damAssetId` 时请使用该字段。 |
 | `damAssetId` | 整数 | 单个 DAM 素材的 ID，用于引用 DAM 素材的自定义媒体和默认关联素材。写回时使用显式 `{ "damAssetId": value }` 对象；不是 DAM 素材库或文件夹 ID。 |
+| `status` | 字符串 | 仅当关联的 DAM 素材无法读取时返回 `unavailable`。可按 `damAssetId` 解除关联。 |
 | `name`、`mimeType` | 字符串或 null | 文件名、MIME 类型 |
 | `size` | 字符串或 null | 十进制字节数字符串（如 `"2048"`），非 JSON 数字 |
 | `width`、`height`、`duration` | 数字或 null | 媒体宽高尺寸和时长 |
@@ -2620,6 +2636,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | coverAssetId | Integer | 否 | 内部文件引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整数，最大 2147483647；imageAssetIds 最多 100 项。 |
 | imageAssetIds | List&lt;Integer&gt; | 否 | 内部文件引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整数，最大 2147483647；imageAssetIds 最多 100 项。 |
 | relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | 否 | 默认“关联素材”字段，接受内部 FilePath ID 或显式 `{"damAssetId":435627}` 对象。数字项不代表 DAM 素材 ID。服务端按调用方凭据校验 DAM 访问权限，任一素材不可用时拒绝整次写入。传入数组会替换全部关联；省略时保留，传 [] 清空。不会上传或复制文件。 |
+| addRelatedAssetIds | List&lt;Integer&gt; | 否 | 仅限 updateProduct。按 DAM 素材 ID 新增关联，调用方须有素材访问权限。 |
+| removeRelatedAssetIds | List&lt;Integer&gt; | 否 | 仅解除指定 DAM 素材 ID 的关联，支持已回收的素材，不删除文件。 |
 
 **响应参数**： `200`，`result.data`：ProductDetail。 [字段说明](#fields-ProductDetail)
 

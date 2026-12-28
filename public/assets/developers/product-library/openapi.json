@@ -9415,6 +9415,13 @@
             "minimum": 1,
             "maximum": 9007199254740991,
             "description": "Present for DAM-backed custom image/file fields and default related asset references. id remains null for these references."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unavailable"
+            ],
+            "description": "Returned as unavailable only when a linked DAM asset cannot be read. The response retains damAssetId and omits private metadata. The asset may be recycled, deleted or inaccessible."
           }
         },
         "required": [
@@ -13046,6 +13053,26 @@
               "$ref": "#/components/schemas/BundleItemInput"
             },
             "description": "Full bundle composition. Distinct same-brand single product IDs only, 1 to 30 kinds, quantities 1 to 99, at least 2 units total. Omit on PATCH to preserve; empty is invalid."
+          },
+          "addRelatedAssetIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "maxItems": 100,
+            "description": "Available on updateProduct only. Add accessible DAM assets by DAM asset ID. Use either array or both. Do not combine them with `relatedAssetIds` or include the same ID in both arrays. Adding an existing link, removing an absent link or sending an empty array leaves those links unchanged. An inaccessible addition fails the entire update."
+          },
+          "removeRelatedAssetIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "maxItems": 100,
+            "description": "Unlink DAM asset IDs, including recycled assets. This does not delete files. Use either array or both. Do not combine them with `relatedAssetIds` or include the same ID in both arrays. Adding an existing link, removing an absent link or sending an empty array leaves those links unchanged. An inaccessible addition fails the entire update."
           }
         },
         "additionalProperties": false,
@@ -13055,7 +13082,23 @@
         "required": [
           "service",
           "id"
-        ]
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "relatedAssetIds",
+                "addRelatedAssetIds"
+              ]
+            },
+            {
+              "required": [
+                "relatedAssetIds",
+                "removeRelatedAssetIds"
+              ]
+            }
+          ]
+        }
       },
       "DeleteProductRequest": {
         "type": "object",
