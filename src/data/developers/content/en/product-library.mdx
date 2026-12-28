@@ -1764,6 +1764,21 @@ Numeric entries retain their internal `FilePath.id` meaning and may be mixed wit
 
 Responses return these references in `relatedAssets` (with `damAssetId` and `id: null` when there is no internal file record). Metadata and links are refreshed under the caller's DAM permissions on read; original links require download permission. Custom attachment fields in `templateFields` remain independent.
 
+To replace one PDF, send the following incremental update. Both arrays take numeric DAM asset IDs, up to 100 entries each. Additions must leave at most 100 related assets. Do not use internal file IDs.
+
+```json
+{
+  "service": "updateProduct",
+  "id": 396,
+  "addRelatedAssetIds": [453149],
+  "removeRelatedAssetIds": [438911]
+}
+```
+
+Use either array or both. Do not combine them with `relatedAssetIds` or include the same ID in both arrays. Adding an existing link, removing an absent link or sending an empty array leaves those links unchanged. An inaccessible addition fails the entire update.
+
+`getProduct` → `relatedAssets[].status` — Returned as unavailable only when a linked DAM asset cannot be read. The response retains damAssetId and omits private metadata. The asset may be recycled, deleted or inaccessible. Other links stay intact. Use the previously saved PDF ID. Do not remove all unavailable assets. Restoring an asset does not recreate a link explicitly removed.
+
 </details>
 
 <details id="product-media-fields">
@@ -1775,6 +1790,7 @@ Responses return these references in `relatedAssets` (with `damAssetId` and `id:
 | --- | --- | --- |
 | `id` | Integer or null | Internal `FilePath` ID, not a Product Library ID or DAM asset ID. DAM references may return `id: null`; use `damAssetId` when present. |
 | `damAssetId` | Integer | DAM asset ID for DAM-backed custom media and default related assets; use `{ "damAssetId": value }` to write it back. Omitted for legacy file references. |
+| `status` | String | Only returned as `unavailable` when the linked DAM asset cannot be read. Use its `damAssetId` to unlink it. |
 | `name`, `mimeType` | String or null | File name and MIME type |
 | `size` | String or null | Decimal byte count, such as `"2048"`; never a JSON number |
 | `width`, `height`, `duration` | Number or null | Media dimensions and duration |
@@ -2623,6 +2639,8 @@ Unknown fields are rejected.
 | coverAssetId | Integer | No | Internal file reference ID from `listAssets` / `getAsset`, not a DAM asset ID. Positive integers up to 2147483647; imageAssetIds accepts at most 100 items. |
 | imageAssetIds | List&lt;Integer&gt; | No | Internal file reference ID from `listAssets` / `getAsset`, not a DAM asset ID. Positive integers up to 2147483647; imageAssetIds accepts at most 100 items. |
 | relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | No | Accepts internal FilePath IDs or explicit `{"damAssetId":435627}` references for the default Related assets field. Numeric entries never identify DAM assets. DAM access is checked using the caller credential; unavailable assets reject the entire write. Supplied arrays replace all related associations; omit to preserve, [] to clear. No file is uploaded or copied. |
+| addRelatedAssetIds | List&lt;Integer&gt; | No | Available on updateProduct only. Add accessible DAM assets by DAM asset ID. |
+| removeRelatedAssetIds | List&lt;Integer&gt; | No | Unlink DAM asset IDs, including recycled assets. This does not delete files. |
 
 **Response fields**: `200`; `result.data`: ProductDetail. [field details](#fields-ProductDetail)
 

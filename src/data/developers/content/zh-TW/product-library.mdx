@@ -1764,6 +1764,21 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 
 回應在 `relatedAssets` 中回傳這些引用（DAM 關聯含 `damAssetId`，無內部檔案記錄時 `id` 為 `null`），並在讀取時依目前呼叫方的 DAM 權限重新整理中繼資料與連結；原檔連結需要下載權限。`templateFields` 中的自訂附件欄位獨立於該關聯欄位。
 
+若只要替換一份 PDF，請使用以下增量請求。兩個陣列皆直接填入 DAM 素材 ID，每個陣列最多 100 項。新增後關聯總數不得超過 100。請勿使用內部檔案 ID。
+
+```json
+{
+  "service": "updateProduct",
+  "id": 396,
+  "addRelatedAssetIds": [453149],
+  "removeRelatedAssetIds": [438911]
+}
+```
+
+可單獨新增或移除，也可同時操作。不得與 `relatedAssetIds` 混用，同一 ID 不能同時新增和移除。重複關聯、移除不存在的關聯或傳入空陣列均不改變對應關係。新增素材無法存取時，整次更新失敗。
+
+`getProduct` → `relatedAssets[].status` — 僅在無法讀取關聯的 DAM 素材時回傳 unavailable。保留 damAssetId，不回傳素材詳細資料。可能原因包括素材已移至資源回收筒、已刪除或無存取權限。 未指定的關聯維持不變。請依先前儲存的 PDF 素材 ID 替換，請勿批次移除無法使用的關聯。已解除的關聯不會隨素材還原而恢復。
+
 </details>
 
 <details id="product-media-fields">
@@ -1775,6 +1790,7 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | --- | --- | --- |
 | `id` | 整數或 null | 內部 FilePath ID，不是商品庫 ID 或 DAM 素材 ID。DAM 引用可能回傳 `id: null`；回傳 `damAssetId` 時請使用該欄位。 |
 | `damAssetId` | 整數 | 單個 DAM 素材的 ID，用於引用 DAM 素材的自訂媒體和預設關聯素材。寫回時使用顯式 `{ "damAssetId": value }` 物件；不是 DAM 素材庫或資料夾 ID。 |
+| `status` | 字串 | 僅在無法讀取關聯的 DAM 素材時回傳 `unavailable`。可依 `damAssetId` 解除關聯。 |
 | `name`、`mimeType` | 字串或 null | 檔名、MIME 類型 |
 | `size` | 字串或 null | 十進制字節數，如 `"2048"`，不是 JSON 數字 |
 | `width`、`height`、`duration` | 數字或 null | 媒體尺寸和時長 |
@@ -2623,6 +2639,8 @@ curl --request POST 'https://open.musedam.cc/api/muse/product-api' \
 | coverAssetId | Integer | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
 | imageAssetIds | List&lt;Integer&gt; | 否 | 內部檔案引用 ID，取自 `listAssets` / `getAsset`，不是 DAM 素材 ID。正整數，最大 2147483647；imageAssetIds 最多 100 項。 |
 | relatedAssetIds | List&lt;Integer or DamAssetReference&gt; | 否 | 預設「關聯素材」欄位，接受內部 FilePath ID 或顯式 `{"damAssetId":435627}` 物件。數字項不代表 DAM 素材 ID。伺服器端按呼叫方憑據校驗 DAM 存取權限，任一素材不可用時拒絕整次寫入。傳入陣列會替換全部關聯；省略時保留，傳 [] 清空。不會上傳或複製檔案。 |
+| addRelatedAssetIds | List&lt;Integer&gt; | 否 | 僅限 updateProduct。依 DAM 素材 ID 新增關聯，呼叫端須有素材存取權限。 |
+| removeRelatedAssetIds | List&lt;Integer&gt; | 否 | 僅解除指定 DAM 素材 ID 的關聯，支援已移至資源回收筒的素材，不刪除檔案。 |
 
 **回應參數**： `200`，`result.data`：ProductDetail。 [欄位說明](#fields-ProductDetail)
 
