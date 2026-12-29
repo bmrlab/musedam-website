@@ -196,7 +196,7 @@ const _getFeishuAuth = () => {
 
 type CrmFields = Record<string, string | number | undefined>
 
-function toCrmFields(data: FormData, companyEmailField: string): CrmFields {
+function toCrmFields(data: FormData, companyEmailField: string, fieldNames: Set<string>): CrmFields {
   const result: CrmFields = {}
   const isOverseas = env.DEPLOY_REGION?.toLowerCase() === 'global'
   result['留资市场'] = isOverseas ? '海外' : '国内'
@@ -228,17 +228,22 @@ function toCrmFields(data: FormData, companyEmailField: string): CrmFields {
     const annualBudget = annualBudgetOptions[data.annualBudget - 1]
     result['预算范围'] = isOverseas ? annualBudget.usd : `人民币 ${annualBudget.zh}`
   }
-  result['团队规模'] = match(data.teamSize)
+  const teamSize = match(data.teamSize)
     .with(EOrgSize.TEN, () => '≤15')
     .with(EOrgSize.FIVE_HUNDRED, () => '101-300')
     .with(EOrgSize.ONE_THOUSAND, () => '301-1000')
     .with(EOrgSize.MORE_THOUSAND, () => '1000+')
     .otherwise(() => undefined)
-  result['预计采购时间'] = match(data.expectTime)
+  const purchaseTime = match(data.expectTime)
     .with(EExpectTime.ONE_MONTH, () => '1个月内')
     .with(EExpectTime.THREE_MONTH, () => '3个月内')
     .with(EExpectTime.NOT_SURE, () => '暂不确定')
     .otherwise(() => undefined)
+  // Keep the full survey answers above even if a CRM mirror column was removed.
+  const sizeField = ['团队规模（自建）', '团队规模'].find(name => fieldNames.has(name))
+  const timeField = ['预计采购时间（自建）', '预计采购时间'].find(name => fieldNames.has(name))
+  if (sizeField) result[sizeField] = teamSize
+  if (timeField) result[timeField] = purchaseTime
   result['所属行业'] = _industryToZh(data.industry)
   result['采购权限'] = _purchasingRoleToZh(data.purchasingRole)
   result['目前资产管理方式'] = data.assetManagement.map(_assetManagementToZh).join('、')
@@ -271,8 +276,14 @@ type CrmRecord = { record_id: string; fields: Record<string, unknown> }
 type FeishuResponse<T> = { code: number; msg: string; data: T }
 type RecordPage = { items?: CrmRecord[]; has_more?: boolean; page_token?: string }
 
+class FeishuApiError extends Error {
+  constructor(readonly code: number) {
+    super(`Feishu CRM API failed (${code})`)
+  }
+}
+
 function requireFeishuSuccess<T>(response: FeishuResponse<T>): T {
-  if (response.code !== 0) throw new Error(`Feishu CRM API failed (${response.code})`)
+  if (response.code !== 0) throw new FeishuApiError(response.code)
   return response.data
 }
 
@@ -307,7 +318,15 @@ export async function saveFormToFeishu(formData: FormData, submissionId: string)
   }
 
   const submissions = records(submissionsTableId)
-  const receipt = await getOrCreateSubmission(submissions, formData, submissionId, now)
+  let receipt: CrmRecord
+  try {
+    receipt = await getOrCreateSubmission(submissions, formData, submissionId, now)
+  } catch (error) {
+    if (!(error instanceof FeishuApiError) || error.code !== 1254041) throw error
+    console.warn('Feishu submission table unavailable, saving directly to CRM')
+    await saveCustomer(records(tableId), formData, submissionId, now)
+    return
+  }
   const linkedCustomer = receipt.fields['客户记录']
   const linkedIds = Array.isArray(linkedCustomer)
     ? linkedCustomer
@@ -391,7 +410,7 @@ async function getCrmFields(request: AxiosInstance) {
     )
   const recentLeadTimeField = ['最近留资时间', '留资时间'].find((name) => fields.has(name))
   if (!recentLeadTimeField) throw new Error('Feishu CRM lead time field is not configured')
-  return { companyEmailField, pendingStatus, recentLeadTimeField, hasLeadTime: fields.has('留资时间') }
+  return { fieldNames: new Set(fields.keys()), companyEmailField, pendingStatus, recentLeadTimeField, hasLeadTime: fields.has('留资时间') }
 }
 
 async function saveCustomer(
@@ -400,7 +419,7 @@ async function saveCustomer(
   submissionId: string,
   now: number,
 ): Promise<string> {
-  const { companyEmailField, pendingStatus, recentLeadTimeField, hasLeadTime } = await getCrmFields(request)
+  const { fieldNames, companyEmailField, pendingStatus, recentLeadTimeField, hasLeadTime } = await getCrmFields(request)
   const lookupFields = ['手机号', companyEmailField, '预约邮箱', '公司全称', '预约提交ID']
   const phone = normalizePhone(formData.phone)
   const emails = contactEmails(formData.email ?? '', formData.companyEmail ?? '')
@@ -453,7 +472,7 @@ async function saveCustomer(
     throw new Error('Feishu CRM pending lead status is not configured')
   }
   const fields = {
-    ...toCrmFields(formData, companyEmailField),
+    ...toCrmFields(formData, companyEmailField, fieldNames),
     预约提交ID: submissionId,
     [recentLeadTimeField]: now,
     ...(hasLeadTime && recentLeadTimeField !== '留资时间' ? { 留资时间: now } : {}),

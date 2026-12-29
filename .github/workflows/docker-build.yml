@@ -153,7 +153,7 @@ jobs:
       VERSION: ${{ needs.build.outputs.version }}
       FEISHU_MUSE_CRM_BASE_TOKEN: ${{ secrets.FEISHU_MUSE_CRM_BASE_TOKEN }}
       FEISHU_MUSE_CRM_TABLE_ID: ${{ secrets.FEISHU_MUSE_CRM_TABLE_ID }}
-      FEISHU_MUSE_CRM_SUBMISSIONS_TABLE_ID: ${{ vars.FEISHU_MUSE_CRM_SUBMISSIONS_TABLE_ID || 'tbl9OF31v2Zl2AZe' }}
+      FEISHU_MUSE_CRM_SUBMISSIONS_TABLE_ID: ${{ vars.FEISHU_MUSE_CRM_SUBMISSIONS_TABLE_ID }}
     steps:
       - name: Setup Kubernetes Config And Update Deployment
         run: |
@@ -163,7 +163,6 @@ jobs:
           export KUBECONFIG=$HOME/.kube/config
           test -n "$FEISHU_MUSE_CRM_BASE_TOKEN"
           test -n "$FEISHU_MUSE_CRM_TABLE_ID"
-          test -n "$FEISHU_MUSE_CRM_SUBMISSIONS_TABLE_ID"
 
           patch=$(jq -cn \
             --arg image "musecr.azurecr.cn/muse/musedam-website:${VERSION}" \
