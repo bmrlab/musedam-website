@@ -322,7 +322,8 @@ export async function saveFormToFeishu(formData: FormData, submissionId: string)
   try {
     receipt = await getOrCreateSubmission(submissions, formData, submissionId, now)
   } catch (error) {
-    if (!(error instanceof FeishuApiError) || error.code !== 1254041) throw error
+    // Feishu reports WrongTableId on search and TableIdNotFound on record access.
+    if (!(error instanceof FeishuApiError) || ![1254004, 1254041].includes(error.code)) throw error
     console.warn('Feishu submission table unavailable, saving directly to CRM')
     await saveCustomer(records(tableId), formData, submissionId, now)
     return
